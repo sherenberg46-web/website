@@ -77,7 +77,8 @@ export default async function PreordersPage({ searchParams }: Props) {
           </p>
           <h1 className="text-4xl font-bold tracking-tight">Предзаказы</h1>
           <p className="text-text-secondary mt-3 max-w-md">
-            Заказывайте игры до официального выхода. Код будет отправлен в день релиза.
+            Оплачиваете сегодня — мы сразу оформляем предзаказ на ваш аккаунт PlayStation.
+            В день выхода запускаете игру и играете.
           </p>
         </div>
       </ScrollReveal>

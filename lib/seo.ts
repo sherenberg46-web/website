@@ -69,7 +69,7 @@ export function productSeoDescription({
   const head = plat ? `${title} для ${plat}` : title;
   const priceText = price && price > 0 ? ` — ${price} BYN.` : '.';
   const delivery = isPreorder
-    ? ' Предзаказ: доступ к дате выхода игры.'
+    ? ' Предзаказ: оформляем на ваш аккаунт сразу, играете с дня выхода.'
     : ' Выдача обычно за 30 минут.';
   const base = `${head}${priceText}${delivery} Оплата в BYN, гарантия магазина.`;
 

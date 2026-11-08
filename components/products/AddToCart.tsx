@@ -314,26 +314,32 @@ export function AddToCart({ product, editions, region }: Props) {
           которая на товаре за три сотни читается как угроза, а не как условие. */}
       {product.is_preorder && (
         <div className="bg-bg-card border border-accent/30 rounded-xl p-4">
+          {/* Тексты переписаны 08.11.2026: клиенты путались — «цена закрепляется»,
+              «присылаем доступ» читались так, будто игру купят не сразу или
+              пришлют какой-то код. На деле — как в PS Store: предзаказ сразу на
+              аккаунт, играете с дня выхода. */}
           <p className="text-sm font-semibold text-text-primary mb-3">Как работает предзаказ</p>
           <ol className="space-y-2 text-sm text-text-secondary">
             <li className="flex gap-2.5">
               <span className="text-accent font-bold shrink-0">1.</span>
-              <span>Сегодня оформляете и оплачиваете заказ — цена предзаказа закрепляется за вами.</span>
+              <span>Оплачиваете сегодня — мы сразу оформляем предзаказ на ваш аккаунт PlayStation, игра появляется в библиотеке.</span>
             </li>
             <li className="flex gap-2.5">
               <span className="text-accent font-bold shrink-0">2.</span>
-              <span>
-                {releaseLabel ? `${releaseLabel} — игра выходит.` : 'Игра выходит в день релиза.'}
-              </span>
+              <span>Если издатель откроет предзагрузку, игру можно скачать заранее.</span>
             </li>
             <li className="flex gap-2.5">
               <span className="text-accent font-bold shrink-0">3.</span>
-              <span>В день выхода присылаем доступ — ждать после релиза не придётся.</span>
+              <span>
+                {releaseLabel
+                  ? `${releaseLabel} — игра выходит, запускаете и играете.`
+                  : 'В день выхода игры запускаете и играете.'}
+              </span>
             </li>
           </ol>
           <p className="text-text-secondary/70 text-xs mt-3 leading-relaxed">
-            Дату выхода назначает издатель и может её перенести — тогда вместе с ней
-            сдвинется и выдача.
+            Дату выхода назначает издатель. Если её перенесут, предзаказ останется
+            на вашем аккаунте — игра откроется в новую дату.
           </p>
         </div>
       )}
