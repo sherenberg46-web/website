@@ -42,13 +42,17 @@ const GREETING =
  */
 const TAG_RE = /\[ТОВАР:(\d+):([^\]]+)\]/g;
 
+/** [РАСПРОДАЖА] — Макс ссылается на весь раздел скидок, рисуем кнопку «Все скидки». */
+const SALE_TAG = '[РАСПРОДАЖА]';
+
 function parseMessage(text: string) {
   const products: { id: string; name: string }[] = [];
   let m: RegExpExecArray | null;
   TAG_RE.lastIndex = 0;
   while ((m = TAG_RE.exec(text)) !== null) products.push({ id: m[1], name: m[2] });
-  const clean = text.replace(TAG_RE, '').replace(/\n{3,}/g, '\n\n').trim();
-  return { clean, products };
+  const sale = text.includes(SALE_TAG);
+  const clean = text.split(SALE_TAG).join('').replace(TAG_RE, '').replace(/\n{3,}/g, '\n\n').trim();
+  return { clean, products, sale };
 }
 
 /**
@@ -265,8 +269,8 @@ export function SupportChat() {
             <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-2.5">
               {messages.map((msg, i) => {
                 const isUser = msg.role === 'user';
-                const { clean, products } = isUser
-                  ? { clean: msg.content, products: [] as { id: string; name: string }[] }
+                const { clean, products, sale } = isUser
+                  ? { clean: msg.content, products: [] as { id: string; name: string }[], sale: false }
                   : parseMessage(msg.content);
                 return (
                   <div
@@ -298,6 +302,17 @@ export function SupportChat() {
                         🛒 {p.name}
                       </button>
                     ))}
+                    {sale && (
+                      <button
+                        onClick={() => {
+                          setOpen(false);
+                          router.push('/sale');
+                        }}
+                        className="max-w-[85%] text-left px-3.5 py-2 rounded-xl border border-accent/40 bg-accent/10 text-text-primary text-xs font-semibold hover:bg-accent/20 transition-colors"
+                      >
+                        🔥 Все скидки
+                      </button>
+                    )}
                   </div>
                 );
               })}
