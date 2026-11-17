@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageCircle, X, Send, Loader2, ThumbsUp, ThumbsDown } from 'lucide-react';
 import clsx from 'clsx';
-import { askConsultant, rateConsultant, getManagerBotLink, sendManagerContact } from '@/lib/api';
+import { askConsultant, rateConsultant, getManagerLink, getManagerBotLink, sendManagerContact } from '@/lib/api';
 import { checkContact } from '@/lib/contact';
 import { getClientRegion } from '@/lib/region';
 import { gamePath } from '@/lib/product-url';
@@ -350,19 +350,28 @@ export function SupportChat() {
                 <p className="self-start text-xs text-text-secondary">Спасибо, учтём 🙌</p>
               )}
 
-              {/* Связь с менеджером. Первым — Telegram через бота: по ключу
+              {/* Связь с менеджером. Первым — личка менеджера @gamestore_by:
+                  клиент ждёт человека, а не бота. Вторым — через бота: по ключу
                   чата менеджер получит всю переписку и контакт человека. Кому
                   Telegram не подходит, оставляет телефон или ник прямо здесь —
                   раньше такой посетитель уходил, и написать ему было не по чему. */}
               {needsManager && (
                 <div className="self-start w-full max-w-[85%] flex flex-col gap-2">
                   <a
-                    href={getManagerBotLink(sessionRef.current)}
+                    href={getManagerLink()}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-accent-contrast text-sm font-bold text-center transition-colors"
                   >
-                    💬 Написать менеджеру в Telegram
+                    💬 Написать менеджеру @gamestore_by
+                  </a>
+                  <a
+                    href={getManagerBotLink(sessionRef.current)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl border border-border text-text-secondary hover:text-text-primary hover:border-accent/50 text-xs font-semibold text-center transition-colors"
+                  >
+                    Через бота — менеджер сразу увидит эту переписку
                   </a>
                   {!contactOpen ? (
                     <button
