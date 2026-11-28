@@ -108,42 +108,42 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
             className="col-start-1 row-start-1 min-w-0 flex"
             style={{ pointerEvents: active ? 'auto' : 'none', zIndex: active ? 1 : 0 }}
           >
-          <div className="w-full rounded-xl border bg-bg-card p-3.5 flex flex-col gap-3.5" style={{borderColor: COLORS[tier.id]}}>
+          <div className="w-full rounded-xl border bg-bg-card p-2.5 flex flex-col gap-2" style={{borderColor: COLORS[tier.id] + "66"}}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-extrabold text-base">PS Plus {tier.label}</h3>
-              <button type="button" onClick={() => { tierButtons.current[tier.id]?.focus({ preventScroll: true }); setSelected(null); }} className="min-h-[44px] text-xs text-text-secondary flex items-center gap-1 px-1">Свернуть <ChevronDown className="w-4 h-4 rotate-180" /></button>
+              <h3 className="font-semibold text-sm">PS Plus {tier.label}</h3>
+              <button type="button" onClick={() => { tierButtons.current[tier.id]?.focus({ preventScroll: true }); setSelected(null); }} className="min-h-[36px] text-[11px] text-text-secondary flex items-center gap-1 px-1">Свернуть <ChevronDown className="w-3.5 h-3.5 rotate-180" /></button>
             </div>
             <div className="flex-1">
-              <p className="text-xs text-text-secondary font-semibold mb-2">Что входит в подписку</p>
-              <ul className="grid gap-1.5">
-                {benefits(tier.id).map(f => <li key={f} className="flex gap-2 items-start text-sm leading-snug"><Check className="w-4 h-4 mt-0.5 text-accent shrink-0" aria-hidden="true" /><span>{f}</span></li>)}
+              <p className="text-[11px] text-text-secondary font-medium mb-1.5">Что входит в подписку</p>
+              <ul className="grid gap-0.5">
+                {benefits(tier.id).map(f => <li key={f} className="flex gap-1.5 items-start text-[12px] leading-[1.4] text-text-secondary"><Check className="w-3.5 h-3.5 mt-px text-accent shrink-0" aria-hidden="true" /><span>{f}</span></li>)}
               </ul>
             </div>
             <div>
-              <p className="text-xs text-text-secondary font-semibold mb-1.5">Регион аккаунта</p>
-              <div className="grid grid-cols-2 gap-2">
+              <p className="text-[11px] text-text-secondary font-medium mb-1">Регион аккаунта</p>
+              <div className="grid grid-cols-2 gap-1.5">
                 {FLAGS.map(r => <button type="button" key={r.code} aria-pressed={region === r.code} onClick={() => setRegion(r.code)}
-                  className={clsx('min-h-[44px] rounded-lg border flex items-center justify-center gap-2 text-xs font-semibold',region === r.code ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg-page text-text-secondary')}>
+                  className={clsx('min-h-[40px] rounded-md border flex items-center justify-center gap-2 text-xs font-medium',region === r.code ? 'border-accent/60 bg-accent/10 text-accent' : 'border-border/70 bg-transparent text-text-secondary')}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={`/images/mobile-nav/flag-${r.code.toLowerCase()}.svg`} alt="" className="w-5 h-4 object-cover rounded-sm" />{r.label}
                 </button>)}
               </div>
             </div>
             <div>
-              <p className="text-xs text-text-secondary font-semibold mb-1.5">Срок подписки</p>
-              <div className="grid grid-cols-3 gap-2">
+              <p className="text-[11px] text-text-secondary font-medium mb-1">Срок подписки</p>
+              <div className="grid grid-cols-3 gap-1.5">
                 {PERIODS.map(m => <button type="button" key={m} aria-pressed={months === m} onClick={() => setMonths(m)}
-                  className={clsx('min-h-[44px] rounded-lg border text-xs font-semibold', months === m ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg-page text-text-secondary')}>{monthsLabel(m)}</button>)}
+                  className={clsx('min-h-[40px] rounded-md border text-xs font-medium', months === m ? 'border-accent/60 bg-accent/10 text-accent' : 'border-border/70 bg-transparent text-text-secondary')}>{monthsLabel(m)}</button>)}
               </div>
             </div>
-            <div className="border-t border-border pt-3 flex items-center justify-between gap-3">
-              <div><p className="text-xs text-text-secondary">Стоимость за {monthsLabel(months)}</p><p className="font-extrabold text-2xl leading-tight">{price} <span className="text-sm">BYN</span></p></div>
+            <div className="border-t border-border pt-2 flex items-center justify-between gap-2">
+              <div><p className="text-[11px] text-text-secondary">Стоимость за {monthsLabel(months)}</p><p className="font-bold text-xl leading-tight">{price} <span className="text-sm">BYN</span></p></div>
               <button type="button" disabled={!active || !mounted || price <= 0} onClick={() => buy(tier.id)}
                 className="btn btn-primary min-h-[44px] shrink-0 px-3 text-xs">
                 {inCart ? <><Check className="w-4 h-4" /> Оформить заказ</> : <><ShoppingCart className="w-4 h-4" /> В корзину</>}
               </button>
             </div>
-            <p className="text-xs text-accent min-h-[16px]" role="status" aria-live={active ? "polite" : "off"}>{inCart ? 'Подписка уже в корзине' : ''}</p>
+            <p className="sr-only" role="status" aria-live={active ? "polite" : "off"}>{inCart ? 'Подписка уже в корзине' : ''}</p>
           </div>
           </motion.div>
           );
