@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { ShoppingCart, Check, Wallet } from 'lucide-react';
 import clsx from 'clsx';
@@ -69,10 +70,21 @@ function localImage(title: string): string | null {
 export function TopupList({ products, currency }: Props) {
   const addItem = useCartStore((s) => s.addItem);
   const [added, setAdded] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  const items = useCartStore(s => s.items);
+  useEffect(() => setMounted(true), []);
+  const selected = products.find(p => p.id === selectedId);
+  const inCart = mounted && !!selected && items.some(i => i.product_id === selected.id && i.edition_id === null);
 
   if (!products.length) return null;
 
-  function buy(p: Product) {
+  function buy(p: Product, mobile = false) {
+    if (mobile && useCartStore.getState().items.some(i => i.product_id === p.id && i.edition_id === null)) {
+      router.push('/cart');
+      return;
+    }
     if (!p.price_byn) return;
     addItem({
       product_id: p.id,
@@ -86,12 +98,50 @@ export function TopupList({ products, currency }: Props) {
       discount_pct: 0,
       product_type: 'topup',
     });
-    setAdded(p.id);
-    setTimeout(() => setAdded(null), 1500);
+    if (!mobile) {
+      setAdded(p.id);
+      setTimeout(() => setAdded(null), 1500);
+    }
   }
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+    <>
+    <div className="md:hidden space-y-3">
+      <h2 className="text-base font-bold">Выберите номинал</h2>
+      <div className="grid grid-cols-3 gap-2">
+        {products.map(p => {
+          const art = localImage(p.title);
+          const amount = extractAmount(p.title);
+          const active = selectedId === p.id;
+          return (
+            <button type="button" key={p.id} onClick={() => setSelectedId(p.id)} aria-pressed={active}
+              className={clsx('relative flex flex-col items-center gap-1 min-w-0 rounded-xl border p-1.5 text-center bg-bg-card', active ? 'border-accent ring-1 ring-accent' : 'border-border')}>
+              <div className="relative w-full h-[70px] min-[370px]:h-[83px] bg-bg-page rounded-md overflow-hidden">
+                {art ? <Image src={art} alt="" fill sizes="30vw" className="object-contain" /> : <Wallet className="absolute inset-0 m-auto w-7 h-7 text-accent" />}
+              </div>
+              <span className={clsx('font-extrabold text-base leading-tight break-words', active && 'text-accent')}>{amount !== null ? amount.toLocaleString('ru-BY') : p.title}</span>
+              {amount !== null && <span className="text-[10px] text-text-secondary">{currency}</span>}
+              <span className="text-xs font-semibold">{p.price_byn != null && p.price_byn > 0 ? p.price_byn + ' BYN' : 'Уточнить'}</span>
+              {active && <Check className="absolute top-2 right-2 w-4 h-4 rounded-full bg-accent text-accent-contrast" />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="rounded-xl border border-border bg-bg-card p-3 space-y-3">
+        <div className="flex items-center gap-3">
+          {selected && localImage(selected.title) && <div className="relative w-14 h-16 shrink-0"><Image src={localImage(selected.title)!} alt="" fill sizes="56px" className="object-contain" /></div>}
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-text-secondary">Выбранное пополнение</p>
+            <p className="font-bold text-sm">{selected?.title ?? 'Выберите сумму'}</p>
+            {selected && <p className="font-bold text-xl mt-1">{selected.price_byn != null && selected.price_byn > 0 ? selected.price_byn + ' BYN' : 'Цена уточняется'}</p>}
+          </div>
+        </div>
+        <button type="button" className="btn btn-primary btn-block" disabled={!selected || (!inCart && !(selected.price_byn != null && selected.price_byn > 0))} onClick={() => { if (selected) buy(selected, true); }}>
+          {inCart ? 'Оформить заказ' : 'В корзину'}
+        </button>
+      </div>
+    </div>
+    <div className="hidden md:grid md:grid-cols-3 gap-3">
       {products.map((p) => {
         const img = localImage(p.title);
         const amount = extractAmount(p.title);
@@ -165,5 +215,6 @@ export function TopupList({ products, currency }: Props) {
         );
       })}
     </div>
+    </>
   );
 }

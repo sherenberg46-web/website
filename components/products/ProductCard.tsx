@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Heart, ShoppingCart, Star, Check } from 'lucide-react';
 import clsx from 'clsx';
 import type { Product } from '@/lib/types';
@@ -41,9 +42,9 @@ export function ProductCard({ product, priority = false }: Props) {
   useEffect(() => setMounted(true), []);
   const isFav = mounted && isFavourite(product.id);
 
-  const [added, setAdded] = useState(false);
-  const addedTimer = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(addedTimer.current), []);
+  const router = useRouter();
+  const cartItems = useCartStore(s => s.items);
+  const inCart = mounted && cartItems.some(i => i.product_id === product.id && i.edition_id === null);
 
   const imageUrl = normalizeImageUrl(product.image_url);
 
@@ -72,6 +73,11 @@ export function ProductCard({ product, priority = false }: Props) {
     discount > 0 && price != null ? getOriginalPrice(price, product.discount_pct) : null;
 
   function handleAddToCart() {
+    if (trBlocked) return;
+    if (useCartStore.getState().items.some(i => i.product_id === product.id && i.edition_id === null)) {
+      router.push('/cart');
+      return;
+    }
     if (price == null) return;
     // С карточки издание не выбирают — кладём сам товар по каталожной цене.
     // Вложенный product.editions (GameEdition) нумеруется 0,1,2… внутри товара
@@ -95,9 +101,6 @@ export function ProductCard({ product, priority = false }: Props) {
       discount_pct: product.discount_pct,
       product_type: product.product_type,
     });
-    setAdded(true);
-    clearTimeout(addedTimer.current);
-    addedTimer.current = setTimeout(() => setAdded(false), 1600);
   }
 
   return (
@@ -206,17 +209,17 @@ export function ProductCard({ product, priority = false }: Props) {
         <button
           type="button"
           onClick={handleAddToCart}
-          disabled={price == null}
-          aria-label={`Добавить «${product.title}» в корзину`}
+          disabled={price == null && !inCart}
+          aria-label={inCart ? 'Оформить заказ' : `Добавить «${product.title}» в корзину`}
           className={clsx(
             'btn btn-secondary btn-sm btn-block mt-2.5 transition-colors hover:!border-accent/50 hover:!text-accent',
-            added && '!text-accent'
+            inCart && '!text-accent'
           )}
         >
-          {added ? (
+          {inCart ? (
             <>
               <Check className="h-4 w-4" />
-              Добавлено
+              Оформить заказ
             </>
           ) : (
             <>

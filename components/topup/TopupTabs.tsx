@@ -49,7 +49,7 @@ export function TopupTabs({ sections }: Props) {
       <div
         role="tablist"
         aria-label="Регион пополнения"
-        className="flex flex-wrap justify-center gap-2 mb-8"
+        className="grid grid-cols-2 gap-2 mb-4 md:flex md:flex-wrap md:justify-center md:mb-8"
       >
         {nonEmpty.map((s) => {
           const isActive = s.code === current.code;
@@ -60,7 +60,7 @@ export function TopupTabs({ sections }: Props) {
               aria-selected={isActive}
               onClick={() => setActive(s.code)}
               className={clsx(
-                'relative flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold transition-colors',
+                'relative flex items-center justify-start md:justify-center gap-2 px-3 md:px-5 min-h-[52px] md:min-h-0 py-2.5 rounded-xl md:rounded-full text-sm font-semibold transition-colors',
                 isActive
                   ? 'text-white'
                   : 'text-text-secondary hover:text-text-primary bg-bg-card border border-border'
@@ -74,12 +74,14 @@ export function TopupTabs({ sections }: Props) {
                       ? { duration: 0 }
                       : { type: 'spring', stiffness: 400, damping: 32 }
                   }
-                  className="absolute inset-0 rounded-full bg-brand-gradient"
+                  className="absolute inset-0 rounded-xl md:rounded-full bg-[#142943] border border-[#3295ff] md:border-0 md:bg-brand-gradient"
                 />
               )}
               <span className="relative z-10 flex items-center gap-2">
-                <RegionBadge code={s.code} />
-                {s.title}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/images/mobile-nav/flag-${s.code.toLowerCase()}.svg`} alt="" className="md:hidden w-7 h-[21px] object-cover rounded-[4px] shrink-0" />
+                <span className="hidden md:inline-flex"><RegionBadge code={s.code} /></span>
+                <span className="flex flex-col text-left">{s.title}<small className="md:hidden font-normal opacity-80">{s.currency}</small></span>
               </span>
             </button>
           );
@@ -96,7 +98,7 @@ export function TopupTabs({ sections }: Props) {
           exit={{ opacity: 0, y: reduceMotion ? 0 : -8 }}
           transition={{ duration: 0.25, ease: 'easeOut' }}
         >
-          <p className="text-text-secondary text-sm text-center mb-6">{current.note}</p>
+          <p className="text-text-secondary text-xs md:text-sm md:text-center mb-3 md:mb-6">{current.note}</p>
           <TopupList products={current.products} currency={current.currency} />
         </motion.div>
       </AnimatePresence>

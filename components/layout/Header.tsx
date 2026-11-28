@@ -11,9 +11,10 @@ import { getTelegramLink } from '@/lib/api';
 import { RegionSwitcher } from './RegionSwitcher';
 import { SearchBox } from './SearchBox';
 import { PlatformSwitcher } from './PlatformSwitcher';
+import { MobileCategoryNav } from './MobileCategoryNav';
 import { LoyaltyChip } from './LoyaltyChip';
 import { usePlatform } from './usePlatform';
-import { getPlatform } from '@/lib/platforms';
+import { getPlatform, platformOfPath } from '@/lib/platforms';
 import clsx from 'clsx';
 
 /**
@@ -209,6 +210,7 @@ export function Header() {
           hideTabs ? 'h-[57px] md:h-[97px]' : 'h-[101px] md:h-[97px]'
         )}
       />
+      {platformOfPath(pathname) && <MobileCategoryNav />}
     </>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ShoppingCart, Check, Heart, ExternalLink, ShieldCheck, Clock, CreditCard, Globe } from 'lucide-react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
@@ -58,7 +59,7 @@ export function AddToCart({ product, editions, region }: Props) {
   // поэтому по умолчанию доверяем ему.
   const defaultIdx = editions.findIndex((e) => e.linked_product_id === product.id);
   const [idx, setIdx] = useState(defaultIdx);
-  const [added, setAdded] = useState(false);
+  const router = useRouter();
 
   const addItem = useCartStore((s) => s.addItem);
   const cartItems = useCartStore((s) => s.items);
@@ -154,6 +155,10 @@ export function AddToCart({ product, editions, region }: Props) {
     : null;
 
   function handleAdd() {
+    if (useCartStore.getState().items.some(i => i.product_id === product.id && i.edition_id === (selected?.id ?? null))) {
+      router.push('/cart');
+      return;
+    }
     if (!price) return;
     addItem({
       product_id: product.id,
@@ -168,9 +173,6 @@ export function AddToCart({ product, editions, region }: Props) {
       discount_pct: discount,
       product_type: product.product_type,
     });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
-
     fbTrack('AddToCart', {
       content_ids: [String(product.id)],
       content_type: 'product',
@@ -392,21 +394,16 @@ export function AddToCart({ product, editions, region }: Props) {
         <button
           type="button"
           onClick={handleAdd}
-          disabled={!price}
+          disabled={!price && !inCart}
           className={clsx(
             'btn flex-1',
-            added ? 'btn-secondary !border-green-500/40 !text-green-400' : 'btn-primary'
+            'btn-primary'
           )}
         >
-          {added ? (
+          {inCart ? (
             <>
               <Check className="w-4 h-4" />
-              Добавлено в корзину
-            </>
-          ) : inCart ? (
-            <>
-              <Check className="w-4 h-4" />
-              В корзине
+              Оформить заказ
             </>
           ) : (
             <>
@@ -426,18 +423,6 @@ export function AddToCart({ product, editions, region }: Props) {
           <Heart className={clsx('w-5 h-5', isFav && 'fill-current')} />
         </button>
       </div>
-
-      {/* После добавления покупателю нужен путь дальше. Раньше его не было
-          вовсе: кнопка меняла надпись на «Добавлено», и человек оставался на
-          той же странице искать корзину сам. */}
-      {added && (
-        <Link
-          href="/cart"
-          className="btn btn-secondary btn-block !border-accent/40 hover:!border-accent"
-        >
-          Перейти в корзину
-        </Link>
-      )}
 
       {/* Telegram — запасной путь, а не второе равноправное действие.
           Две одинаковые кнопки рядом заставляли выбирать способ покупки
@@ -499,19 +484,14 @@ export function AddToCart({ product, editions, region }: Props) {
         <button
           type="button"
           onClick={handleAdd}
-          disabled={!price}
-          aria-label={inCart ? 'Уже в корзине — добавить ещё' : 'Добавить в корзину'}
-          className={clsx('btn btn-sm shrink-0 px-5', added || inCart ? 'btn-secondary !text-accent' : 'btn-primary')}
+          disabled={!price && !inCart}
+          aria-label={inCart ? 'Оформить заказ' : 'Добавить в корзину'}
+          className="btn btn-sm shrink-0 px-3 btn-primary"
         >
-              {added ? (
+              {inCart ? (
                 <>
                   <Check className="w-4 h-4" />
-                  Добавлено
-                </>
-              ) : inCart ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  В корзине
+                  Оформить заказ
                 </>
               ) : (
                 <>

@@ -37,12 +37,14 @@ export function PlatformSwitcher({ className }: { className?: string }) {
             onClick={() => saveLastPlatform(p.id)}
             aria-current={active ? 'page' : undefined}
             className={clsx(
-              'flex-1 rounded-full px-3.5 py-1.5 text-center text-[13px] font-bold whitespace-nowrap transition-colors',
+              'flex-1 min-w-0 flex items-center justify-center gap-1 rounded-full px-1 md:px-3.5 py-1.5 text-center text-[11px] md:text-[13px] font-bold whitespace-nowrap transition-colors',
               active
                 ? ACTIVE_CLASS[p.id]
                 : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
             )}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/images/mobile-nav/${p.id}.svg`} alt="" className="md:hidden w-4 h-4 shrink-0 object-contain" />
             {p.label}
           </Link>
         );

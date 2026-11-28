@@ -12,6 +12,7 @@ import { Benefits } from '@/components/home/Benefits';
 import { HowToBuy } from '@/components/home/HowToBuy';
 import { FAQ } from '@/components/home/FAQ';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
+import { MobilePlusChooser } from '@/components/home/MobilePlusChooser';
 import { TrGamesBlocked } from '@/components/products/TrGamesBlocked';
 
 // Регион берётся из cookie → страница рендерится динамически,
@@ -110,6 +111,16 @@ export default async function HomePage() {
             Скидки
           </Link>
         </div>
+      </section>
+
+      {/* Mobile subscription chooser: existing plan prices, IDs and cart. */}
+      <section className="md:hidden mx-auto px-4 pt-5" aria-label="Подписки PlayStation Plus">
+        <MobilePlusChooser initialRegion={region} />
+        <Link href="/topup" prefetch={false} className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#294a76] bg-[#14233a] px-3 py-2.5">
+          <span className="min-w-0"><strong className="block text-sm">Пополнение PSN</strong><span className="block text-xs text-text-secondary mt-1">Выбрать регион и номинал →</span></span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/tiles/psn.png" alt="" className="h-14 w-20 object-contain shrink-0" />
+        </Link>
       </section>
 
       {/* Товары идут первыми — до преимуществ и плиток разделов: покупатель

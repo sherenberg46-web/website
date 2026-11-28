@@ -63,8 +63,8 @@ export default async function EaPlayPage() {
 
         {/* Hero */}
         <ScrollReveal>
-          <div className="relative rounded-2xl border border-border overflow-hidden mb-10">
-            <div className="relative aspect-[21/9] min-h-[220px]">
+          <div className="relative rounded-2xl border border-border overflow-hidden mb-5 md:mb-10">
+            <div className="relative aspect-[21/9] min-h-[150px] md:min-h-[220px]">
               <Image
                 src="/images/ea-play-banner.jpg"
                 alt="EA Play"
@@ -89,11 +89,11 @@ export default async function EaPlayPage() {
 
         {/* Что даёт подписка */}
         <ScrollReveal>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3.5 mb-5 md:mb-12">
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className="flex items-start gap-3.5 bg-bg-card border border-border rounded-2xl px-5 py-5 h-full hover:border-border-strong transition-colors"
+                className="flex items-start gap-3.5 bg-bg-card border border-border rounded-2xl px-3 py-3 md:px-5 md:py-5 h-full hover:border-border-strong transition-colors"
               >
                 <f.icon className="w-[22px] h-[22px] text-accent shrink-0 mt-0.5" strokeWidth={1.8} />
                 <div>

@@ -93,11 +93,11 @@ export default async function TopupPage() {
 
       <div className="max-w-5xl mx-auto px-4 py-8">
         <ScrollReveal>
-          <div className="mb-10 text-center">
+          <div className="mb-5 md:mb-10 text-center">
             <p className="text-accent text-sm font-semibold uppercase tracking-widest mb-3">
               Кошелёк PSN
             </p>
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
+            <h1 className="text-2xl md:text-5xl font-bold tracking-tight mb-2 md:mb-4">
               Пополнение кошелька PSN в Беларуси
             </h1>
             <p className="text-text-secondary max-w-xl mx-auto">
