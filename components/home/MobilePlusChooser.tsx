@@ -33,6 +33,11 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
   const tierButtons = useRef<Record<Tier, HTMLButtonElement | null>>({ essential: null, extra: null, deluxe: null });
   useEffect(() => setMounted(true), []);
   useEffect(() => setRegion(initialRegion), [initialRegion]);
+  const tier = TIER_INFO.find(t => t.id === selected);
+  const price = tier ? SUB_PRICES[region].psplus[months][tier.id] : 0;
+  const id = tier ? PS_IDS[region][tier.id][months] : null;
+  const inCart = mounted && id !== null && items.some(i => i.product_id === id && i.edition_id === null);
+
   function buy(tierId: Tier) {
     if (selected !== tierId || !mounted) return;
     const tier = TIER_INFO.find(t => t.id === tierId);
@@ -82,42 +87,28 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
           );
         })}
       </div>
-      {/* All three panels occupy the same grid cell. The tallest sets the
-          intrinsic height for the entire open session, so switching tiers
-          never collapses the space or moves the products below. Only opacity
-          changes; inactive panels cannot receive pointer or keyboard input. */}
-      <div id={panelId} hidden={!selected}>
-        {selected && (
-        <div className="grid grid-cols-1 mt-2.5" style={{ overflowAnchor: 'none' }}>
-        {TIER_INFO.map(tier => {
-          const active = selected === tier.id;
-          const price = SUB_PRICES[region].psplus[months][tier.id];
-          const id = PS_IDS[region][tier.id][months];
-          const inCart = mounted && items.some(i => i.product_id === id && i.edition_id === null);
-          return (
-          <motion.div key={tier.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: active ? 1 : 0 }}
-            transition={reduced ? { duration: 0 } : {
-              duration: active ? 0.22 : 0.12,
-              delay: active ? 0.12 : 0,
-              ease: 'easeInOut',
-            }}
-            aria-hidden={!active}
-            ref={node => { if (node) { if (active) node.removeAttribute('inert'); else node.setAttribute('inert', ''); } }}
-            className="col-start-1 row-start-1 min-w-0 flex"
-            style={{ pointerEvents: active ? 'auto' : 'none', zIndex: active ? 1 : 0 }}
-          >
-          <div className="w-full rounded-xl border bg-bg-card p-2.5 flex flex-col gap-2" style={{borderColor: COLORS[tier.id] + "66"}}>
+      {/* Only one real purchase form. Invisible text-only sizing rows reserve
+          the maximum benefits height; no overlapping interactive layers. */}
+      <div id={panelId} hidden={!tier} style={{ overflowAnchor: 'none' }}>
+        {tier && (
+          <div className="mt-2.5 w-full rounded-xl border bg-bg-card p-2.5 flex flex-col gap-2" style={{borderColor: COLORS[tier.id] + "66"}}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold text-sm">PS Plus {tier.label}</h3>
+              <motion.h3 key={tier.id} initial={reduced ? false : { opacity: 0.25 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.22 }} className="font-semibold text-sm">PS Plus {tier.label}</motion.h3>
               <button type="button" onClick={() => { tierButtons.current[tier.id]?.focus({ preventScroll: true }); setSelected(null); }} className="min-h-[36px] text-[11px] text-text-secondary flex items-center gap-1 px-1">Свернуть <ChevronDown className="w-3.5 h-3.5 rotate-180" /></button>
             </div>
-            <div className="flex-1">
+            <div>
               <p className="text-[11px] text-text-secondary font-medium mb-1.5">Что входит в подписку</p>
-              <ul className="grid gap-0.5">
-                {benefits(tier.id).map(f => <li key={f} className="flex gap-1.5 items-start text-[12px] leading-[1.4] text-text-secondary"><Check className="w-3.5 h-3.5 mt-px text-accent shrink-0" aria-hidden="true" /><span>{f}</span></li>)}
-              </ul>
+              <div className="grid grid-cols-1">
+                {/* Static, non-interactive sizing only; no invisible buttons. */}
+                {TIER_INFO.map(t => (
+                  <ul key={t.id} aria-hidden="true" className="invisible pointer-events-none col-start-1 row-start-1 grid gap-0.5 self-start">
+                    {benefits(t.id).map(f => <li key={f} className="flex gap-1.5 items-start text-[12px] leading-[1.4]"><span className="w-3.5 h-3.5 mt-px shrink-0" /><span>{f}</span></li>)}
+                  </ul>
+                ))}
+                <motion.ul key={tier.id} initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }} className="col-start-1 row-start-1 grid gap-0.5 self-start">
+                  {benefits(tier.id).map(f => <li key={f} className="flex gap-1.5 items-start text-[12px] leading-[1.4] text-text-secondary"><Check className="w-3.5 h-3.5 mt-px text-accent shrink-0" aria-hidden="true" /><span>{f}</span></li>)}
+                </motion.ul>
+              </div>
             </div>
             <div>
               <p className="text-[11px] text-text-secondary font-medium mb-1">Регион аккаунта</p>
@@ -138,17 +129,13 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
             </div>
             <div className="border-t border-border pt-2 flex items-center justify-between gap-2">
               <div><p className="text-[11px] text-text-secondary">Стоимость за {monthsLabel(months)}</p><p className="font-bold text-xl leading-tight">{price} <span className="text-sm">BYN</span></p></div>
-              <button type="button" disabled={!active || !mounted || price <= 0} onClick={() => buy(tier.id)}
+              <button type="button" disabled={!mounted || price <= 0} onClick={() => buy(tier.id)}
                 className="btn btn-primary min-h-[44px] shrink-0 px-3 text-xs">
                 {inCart ? <><Check className="w-4 h-4" /> Оформить заказ</> : <><ShoppingCart className="w-4 h-4" /> В корзину</>}
               </button>
             </div>
-            <p className="sr-only" role="status" aria-live={active ? "polite" : "off"}>{inCart ? 'Подписка уже в корзине' : ''}</p>
+            <p className="sr-only" role="status" aria-live="polite">{inCart ? 'Подписка уже в корзине' : ''}</p>
           </div>
-          </motion.div>
-          );
-        })}
-        </div>
         )}
       </div>
     </div>
