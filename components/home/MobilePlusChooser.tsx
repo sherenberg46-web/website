@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, ShoppingCart } from 'lucide-react';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
+import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
 import { SUB_PRICES, PS_IDS, TIER_INFO, monthsLabel, type Tier, type Months } from '@/lib/subscriptions';
@@ -20,6 +22,29 @@ function benefits(tier: Tier): string[] {
   return Array.from(new Set(TIER_INFO.slice(0, end + 1).flatMap(t => t.features.filter(f => !f.startsWith('Всё из ')))));
 }
 
+// A single keyed accordion panel exits fully before the next tier opens.
+// Disable interaction with the outgoing panel during its exit animation.
+function TierDisclosure({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={reduced ? { duration: 0 } : {
+        height: { duration: 0.23, ease: [0.22, 1, 0.36, 1] },
+        opacity: { duration: 0.16, ease: 'easeOut' },
+      }}
+      aria-hidden={!present}
+      ref={node => { if (node) { if (present) node.removeAttribute('inert'); else node.setAttribute('inert', ''); } }}
+      style={{ overflow: 'hidden', pointerEvents: present ? 'auto' : 'none' }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) {
   const [selected, setSelected] = useState<Tier | null>(null);
   const [region, setRegion] = useState<Region>(initialRegion);
@@ -28,6 +53,7 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
   const items = useCartStore(s => s.items);
   const router = useRouter();
   const panelId = useId();
+  const tierButtons = useRef<Record<Tier, HTMLButtonElement | null>>({ essential: null, extra: null, deluxe: null });
   useEffect(() => setMounted(true), []);
   useEffect(() => setRegion(initialRegion), [initialRegion]);
   const tier = TIER_INFO.find(t => t.id === selected);
@@ -66,7 +92,7 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
         {TIER_INFO.map(t => {
           const active = selected === t.id;
           return (
-            <button type="button" key={t.id} aria-expanded={active} aria-controls={panelId}
+            <button type="button" key={t.id} ref={node => { tierButtons.current[t.id] = node; }} aria-expanded={active} aria-controls={panelId}
               onClick={() => setSelected(current => current === t.id ? null : t.id)}
               className={clsx('min-w-0 overflow-hidden rounded-xl border bg-bg-card flex flex-col items-center text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent', active && 'ring-1 ring-accent bg-surface-1')}
               style={{borderColor: active ? 'var(--accent, #f5d90a)' : COLORS[t.id]}}>
@@ -80,12 +106,14 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
           );
         })}
       </div>
-      <div id={panelId} hidden={!tier}>
+      <div id={panelId}>
+        <AnimatePresence initial={false} mode="wait">
         {tier && (
+          <TierDisclosure key={tier.id}>
           <div className="mt-2.5 rounded-xl border bg-bg-card p-3.5 space-y-3.5" style={{borderColor: COLORS[tier.id]}}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-extrabold text-base">PS Plus {tier.label}</h3>
-              <button type="button" onClick={() => setSelected(null)} className="min-h-[44px] text-xs text-text-secondary flex items-center gap-1 px-1">Свернуть <ChevronDown className="w-4 h-4 rotate-180" /></button>
+              <button type="button" onClick={() => { tierButtons.current[tier.id]?.focus({ preventScroll: true }); setSelected(null); }} className="min-h-[44px] text-xs text-text-secondary flex items-center gap-1 px-1">Свернуть <ChevronDown className="w-4 h-4 rotate-180" /></button>
             </div>
             <div>
               <p className="text-xs text-text-secondary font-semibold mb-2">Что входит в подписку</p>
@@ -119,7 +147,9 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
             </div>
             <p className="text-xs text-accent" role="status" aria-live="polite">{inCart ? 'Подписка уже в корзине' : ''}</p>
           </div>
+          </TierDisclosure>
         )}
+        </AnimatePresence>
       </div>
     </div>
   );
