@@ -16,7 +16,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/ea-play' },
 };
 
-export const revalidate = 300;
+// Preview integration: avoid a build-time empty catalogue snapshot. Restore ISR before main.
+export const dynamic = 'force-dynamic';
 
 const FEATURES = [
   { icon: Gamepad2, title: 'Каталог игр EA', text: 'Десятки игр Electronic Arts — от FIFA и UFC до Star Wars и Need for Speed' },

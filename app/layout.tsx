@@ -165,7 +165,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Анонс акции PLUS5 — под фиксированной шапкой, скрывается сам
             по концу срока или после использования кода. */}
         {!IS_PREVIEW && <PromoStrip />}
-        {IS_PREVIEW && <p id="preview-mode" role="status" className="bg-[#24324a] text-white text-xs px-4 py-2 text-center">Тестовая версия · каталог пока отключён · не вводите реальные личные данные · заказы и аналитика отключены</p>}
+        {IS_PREVIEW && <p id="preview-mode" role="status" className="bg-[#24324a] text-white text-xs px-4 py-2 text-center">Тестовая версия · каталог только для просмотра · не вводите реальные личные данные · заказы и аналитика отключены</p>}
         {/* Нижний паддинг на мобильных — чтобы контент не уходил под
             постоянную нижнюю навигацию (см. MobileTabBar). */}
         <main className="flex-1 pb-[calc(var(--mobile-nav-h)_+_env(safe-area-inset-bottom))] md:pb-0">

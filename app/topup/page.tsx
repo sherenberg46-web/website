@@ -14,7 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/topup' },
 };
 
-export const revalidate = 300;
+// Preview integration: avoid a build-time empty catalogue snapshot. Restore ISR before main.
+export const dynamic = 'force-dynamic';
 
 // Регионы различаем по валюте в названии (в базе у всех топапов region=UA).
 // Русские названия — основной каталог; английские дубли (PSN Poland 50 PLN) не включаем.

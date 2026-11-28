@@ -12,7 +12,8 @@ import type {
   CartPromo,
 } from './types';
 
-import { IS_PREVIEW, previewRead } from './preview-mode';
+import { IS_PREVIEW } from './preview-mode';
+import { readPreviewCatalogue, previewImage } from './preview-catalogue';
 
 export const API_BASE = IS_PREVIEW
   ? '/api/preview'
@@ -23,7 +24,7 @@ const STATIC_BASE = 'https://tg-shop-production-1b03.up.railway.app';
 
 export function normalizeImageUrl(url: string | null | undefined): string {
   if (!url) return '/placeholder.png';
-  if (IS_PREVIEW && !/^\/(?:images\/|placeholder\.|logo\.png$)/.test(url)) return '/placeholder.png';
+  if (IS_PREVIEW) return previewImage(url);
   if (url.startsWith('http')) return url;
   // Локальные картинки из public/ — карты пополнения, баннеры
   if (url.startsWith('/images/')) return url;
@@ -67,8 +68,13 @@ async function apiFetch<T>(
     if (init?.method && init.method.toUpperCase() !== 'GET') {
       throw Object.assign(new Error('Preview blocked'), { status: 403 });
     }
-    const result = previewRead(path);
-    if (result.status !== 200) throw Object.assign(new Error('Offline preview'), { status: result.status });
+    if (typeof window !== 'undefined') {
+      const response = await fetch('/api/preview' + path, { method: 'GET', credentials: 'omit', signal: init?.signal });
+      if (!response.ok) throw Object.assign(new Error('Preview catalogue unavailable'), { status: response.status });
+      return response.json() as Promise<T>;
+    }
+    const result = await readPreviewCatalogue(path);
+    if (result.status !== 200) throw Object.assign(new Error('Preview catalogue unavailable'), { status: result.status });
     return result.data as T;
   }
   const { revalidate = 60, ...rest } = init ?? {};

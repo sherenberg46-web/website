@@ -28,3 +28,17 @@ const config = require('../next.config.js');
   assert.ok(headers.some(h => h.key === 'Content-Security-Policy' && h.value.includes("connect-src 'self'") && h.value.includes("form-action 'none'")));
   console.log('Offline preview checks passed; Next.js build follows.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
+
+// Verify URL allowlist and image policy in a mocked module without network.
+const catalogueSource = fs.readFileSync('lib/preview-catalogue.ts','utf8');
+const compiled = ts.transpileModule(catalogueSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.equal(compiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
+const cat = {exports:{}};
+new Function('exports','require','process',compiled.outputText)(cat.exports,id=>{assert.equal(id,'./preview-mode');return sandbox.exports;},process);
+const {previewCataloguePath,previewImage}=cat.exports;
+for(const path of ['/products?limit=12&region=UA','/products?task_type=sales&limit=12','/products/count?product_type=game','/products/123','/products/123/editions?region=UA','/recommendations/popular?limit=20','/banners','/collections/ea-play']) assert.ok(previewCataloguePath(path),path);
+for(const path of ['/web-orders','/loyalty/me','/recommendations/view','/products/123/reviews','/products/sitemap','//example.invalid/products','/products?limit=500','/products?limit=1&limit=2','/products?token=x','/products?offset=999999']) assert.equal(previewCataloguePath(path),null,path);
+assert.equal(previewImage('https://example.invalid/x.jpg'),'/placeholder.png');
+assert.equal(previewImage('/api/v1/loyalty/me'),'/placeholder.png');
+assert.equal(previewImage('/images/ea-play-wide.jpg'),'/images/ea-play-wide.jpg');
+console.log('Public catalogue allowlist checks passed (no network).');
