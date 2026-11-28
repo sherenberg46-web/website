@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Check, ChevronDown, ShoppingCart } from 'lucide-react';
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
+import type { Variants } from 'framer-motion';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
 import { SUB_PRICES, PS_IDS, TIER_INFO, monthsLabel, type Tier, type Months } from '@/lib/subscriptions';
@@ -22,28 +23,55 @@ function benefits(tier: Tier): string[] {
   return Array.from(new Set(TIER_INFO.slice(0, end + 1).flatMap(t => t.features.filter(f => !f.startsWith('Всё из ')))));
 }
 
-// A single keyed accordion panel exits fully before the next tier opens.
-// Disable interaction with the outgoing panel during its exit animation.
-function TierDisclosure({ children }: { children: ReactNode }) {
+// iOS-inspired disclosure: the outgoing card disappears first, then a fresh
+// panel expands from the selected tile. Layout and surface motion are separate.
+function TierDisclosure({ tierId, children }: { tierId: Tier; children: ReactNode }) {
   const present = useIsPresent();
   const reduced = useReducedMotion();
+  const origin = tierId === 'essential' ? '15% top' : tierId === 'extra' ? '50% top' : '85% top';
+  const surface: Variants = {
+    collapsed: { opacity: 0, y: -24, scale: 0.94 },
+    expanded: { opacity: 1, y: 0, scale: 1, transition: {
+      opacity: { duration: 0.26, delay: 0.04 },
+      y: { type: 'spring', stiffness: 290, damping: 25, mass: 0.8 },
+      scale: { type: 'spring', stiffness: 290, damping: 25, mass: 0.8 },
+      delayChildren: 0.12, staggerChildren: 0.045,
+    }},
+    dismiss: { opacity: 0, y: -14, scale: 0.97, transition: { duration: 0.16, ease: 'easeInOut' } },
+  };
   return (
     <motion.div
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height: 'auto', opacity: 1 }}
-      exit={{ height: 0, opacity: 0 }}
-      transition={reduced ? { duration: 0 } : {
-        height: { duration: 0.23, ease: [0.22, 1, 0.36, 1] },
-        opacity: { duration: 0.16, ease: 'easeOut' },
-      }}
+      initial={reduced ? false : { height: 0 }}
+      animate={{ height: 'auto', transition: { duration: reduced ? 0 : 0.42, ease: [0.2, 0.85, 0.25, 1] } }}
+      exit={{ height: 0, transition: { duration: reduced ? 0 : 0.22, ease: [0.4, 0, 0.7, 0.2] } }}
       aria-hidden={!present}
       ref={node => { if (node) { if (present) node.removeAttribute('inert'); else node.setAttribute('inert', ''); } }}
-      style={{ overflow: 'hidden', pointerEvents: present ? 'auto' : 'none' }}
+      style={{ overflow: 'hidden', overflowAnchor: 'none', pointerEvents: present ? 'auto' : 'none' }}
     >
-      {children}
+      <motion.div
+        variants={reduced ? undefined : surface}
+        initial={reduced ? false : 'collapsed'}
+        animate="expanded"
+        exit="dismiss"
+        style={{ transformOrigin: origin }}
+        className="pt-2.5 pb-px px-px"
+      >
+        {children}
+      </motion.div>
     </motion.div>
   );
 }
+
+const benefitList: Variants = {
+  collapsed: {},
+  expanded: { transition: { staggerChildren: 0.035 } },
+  dismiss: {},
+};
+const benefitRow: Variants = {
+  collapsed: { opacity: 0, y: -7 },
+  expanded: { opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } },
+  dismiss: {},
+};
 
 export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) {
   const [selected, setSelected] = useState<Tier | null>(null);
@@ -53,6 +81,7 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
   const items = useCartStore(s => s.items);
   const router = useRouter();
   const panelId = useId();
+  const reduced = useReducedMotion();
   const tierButtons = useRef<Record<Tier, HTMLButtonElement | null>>({ essential: null, extra: null, deluxe: null });
   useEffect(() => setMounted(true), []);
   useEffect(() => setRegion(initialRegion), [initialRegion]);
@@ -106,20 +135,20 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
           );
         })}
       </div>
-      <div id={panelId}>
+      <div id={panelId} style={{ overflowAnchor: 'none' }}>
         <AnimatePresence initial={false} mode="wait">
         {tier && (
-          <TierDisclosure key={tier.id}>
-          <div className="mt-2.5 rounded-xl border bg-bg-card p-3.5 space-y-3.5" style={{borderColor: COLORS[tier.id]}}>
+          <TierDisclosure key={tier.id} tierId={tier.id}>
+          <div className="rounded-xl border bg-bg-card p-3.5 space-y-3.5" style={{borderColor: COLORS[tier.id]}}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-extrabold text-base">PS Plus {tier.label}</h3>
               <button type="button" onClick={() => { tierButtons.current[tier.id]?.focus({ preventScroll: true }); setSelected(null); }} className="min-h-[44px] text-xs text-text-secondary flex items-center gap-1 px-1">Свернуть <ChevronDown className="w-4 h-4 rotate-180" /></button>
             </div>
             <div>
               <p className="text-xs text-text-secondary font-semibold mb-2">Что входит в подписку</p>
-              <ul className="grid gap-1.5">
-                {benefits(tier.id).map(f => <li key={f} className="flex gap-2 items-start text-sm leading-snug"><Check className="w-4 h-4 mt-0.5 text-accent shrink-0" aria-hidden="true" /><span>{f}</span></li>)}
-              </ul>
+              <motion.ul variants={reduced ? undefined : benefitList} className="grid gap-1.5">
+                {benefits(tier.id).map(f => <motion.li variants={reduced ? undefined : benefitRow} key={f} className="flex gap-2 items-start text-sm leading-snug"><Check className="w-4 h-4 mt-0.5 text-accent shrink-0" aria-hidden="true" /><span>{f}</span></motion.li>)}
+              </motion.ul>
             </div>
             <div>
               <p className="text-xs text-text-secondary font-semibold mb-1.5">Регион аккаунта</p>
