@@ -12,6 +12,7 @@ import { Benefits } from '@/components/home/Benefits';
 import { HowToBuy } from '@/components/home/HowToBuy';
 import { FAQ } from '@/components/home/FAQ';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
+import { MobilePlusChooser } from '@/components/home/MobilePlusChooser';
 import { TrGamesBlocked } from '@/components/products/TrGamesBlocked';
 
 // Регион берётся из cookie → страница рендерится динамически,
@@ -112,22 +113,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Mobile-only shortcuts: prices and checkout stay on the existing subscription page. */}
+      {/* Mobile subscription chooser: existing plan prices, IDs and cart. */}
       <section className="md:hidden mx-auto px-4 pt-5" aria-label="Подписки PlayStation Plus">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <h2 className="text-xl font-bold">PlayStation Plus</h2>
-          <Link href="/subscriptions" prefetch={false} className="text-accent text-xs font-semibold">Все тарифы →</Link>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          {([{ id: 'essential', label: 'Essential', color: '#7b8593' }, { id: 'extra', label: 'Extra', color: '#d5b800' }, { id: 'deluxe', label: 'Deluxe', color: '#9d8260' }] as const).map(tier => (
-            <Link key={tier.id} href="/subscriptions" prefetch={false} className="min-w-0 overflow-hidden rounded-xl border bg-bg-card flex flex-col" style={{ borderColor: tier.color }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/images/ps-${tier.id}-wide.jpg`} alt="" className="w-full aspect-video object-contain" />
-              <span className="text-center font-bold text-xs py-2">{tier.label}</span>
-              <span className="text-center text-[10px] text-accent font-semibold pb-2">Выбрать</span>
-            </Link>
-          ))}
-        </div>
+        <MobilePlusChooser initialRegion={region} />
         <Link href="/topup" prefetch={false} className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#294a76] bg-[#14233a] px-3 py-2.5">
           <span className="min-w-0"><strong className="block text-sm">Пополнение PSN</strong><span className="block text-xs text-text-secondary mt-1">Выбрать регион и номинал →</span></span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
