@@ -12,14 +12,18 @@ import type {
   CartPromo,
 } from './types';
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ||
-  'https://tg-shop-production-1b03.up.railway.app/api/v1';
+import { IS_PREVIEW, previewRead } from './preview-mode';
+
+export const API_BASE = IS_PREVIEW
+  ? '/api/preview'
+  : process.env.NEXT_PUBLIC_API_URL ||
+    'https://tg-shop-production-1b03.up.railway.app/api/v1';
 
 const STATIC_BASE = 'https://tg-shop-production-1b03.up.railway.app';
 
 export function normalizeImageUrl(url: string | null | undefined): string {
   if (!url) return '/placeholder.png';
+  if (IS_PREVIEW && !/^\/(?:images\/|placeholder\.|logo\.png$)/.test(url)) return '/placeholder.png';
   if (url.startsWith('http')) return url;
   // Локальные картинки из public/ — карты пополнения, баннеры
   if (url.startsWith('/images/')) return url;
@@ -28,6 +32,7 @@ export function normalizeImageUrl(url: string | null | undefined): string {
 
 /** Личный контакт менеджера (не бот) — для кнопок «Написать менеджеру» */
 export function getManagerLink(text?: string): string {
+  if (IS_PREVIEW) return '#preview-mode';
   const base = process.env.NEXT_PUBLIC_TG_MANAGER || 'https://t.me/gamestore_by';
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
@@ -42,11 +47,13 @@ export function getManagerLink(text?: string): string {
  * ведём в личку, как раньше.
  */
 export function getManagerBotLink(sessionId: string): string {
+  if (IS_PREVIEW) return '#preview-mode';
   const bot = process.env.NEXT_PUBLIC_TG_BOT || 'https://t.me/GameDigitalShop_bot';
   return /^web-[a-z0-9]{6,60}$/.test(sessionId) ? `${bot}?start=${sessionId}` : getManagerLink();
 }
 
 export function getTelegramLink(productId?: number): string {
+  if (IS_PREVIEW) return '#preview-mode';
   const bot = process.env.NEXT_PUBLIC_TG_BOT || 'https://t.me/GameDigitalShop_bot';
   if (productId) return `${bot}?startapp=product_${productId}`;
   return bot;
@@ -56,6 +63,14 @@ async function apiFetch<T>(
   path: string,
   init?: RequestInit & { revalidate?: number }
 ): Promise<T> {
+  if (IS_PREVIEW) {
+    if (init?.method && init.method.toUpperCase() !== 'GET') {
+      throw Object.assign(new Error('Preview blocked'), { status: 403 });
+    }
+    const result = previewRead(path);
+    if (result.status !== 200) throw Object.assign(new Error('Offline preview'), { status: result.status });
+    return result.data as T;
+  }
   const { revalidate = 60, ...rest } = init ?? {};
   const res = await fetch(`${API_BASE}${path}`, {
     ...rest,

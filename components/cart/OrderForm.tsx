@@ -333,6 +333,10 @@ export function OrderForm({ onOrdered }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (process.env.NEXT_PUBLIC_GAMESTORE_PREVIEW === '1') {
+      setError('Тестовый режим: заказ не отправлен. Не вводите реальные личные данные.');
+      return;
+    }
     if (!canSubmit) return;
 
     setStatus('loading');

@@ -13,6 +13,7 @@ import { getSiteUrl } from '@/lib/site-url';
 import { COMPANY } from '@/lib/company';
 import { SupportChat } from '@/components/support/SupportChat';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
+import { IS_PREVIEW } from '@/lib/preview-mode';
 
 const inter = Inter({
   subsets: ['latin', 'cyrillic'],
@@ -72,8 +73,8 @@ export const metadata: Metadata = {
     images: ['/og-cover.jpg'],
   },
   robots: {
-    index: true,
-    follow: true,
+    index: !IS_PREVIEW,
+    follow: !IS_PREVIEW,
   },
   // Подтверждение прав в Google Search Console и Яндекс.Вебмастере.
   // Коды выдают сами панели; кладём их в переменные окружения, а не в код,
@@ -159,14 +160,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-bg-page text-text-primary min-h-screen flex flex-col">
-        <MetaPixel />
-        <Attribution />
-        <YandexMetrika />
-        <GoogleAnalytics />
+        {!IS_PREVIEW && <><MetaPixel /><Attribution /><YandexMetrika /><GoogleAnalytics /></>}
         <Header />
         {/* Анонс акции PLUS5 — под фиксированной шапкой, скрывается сам
             по концу срока или после использования кода. */}
-        <PromoStrip />
+        {!IS_PREVIEW && <PromoStrip />}
+        {IS_PREVIEW && <p id="preview-mode" role="status" className="bg-[#24324a] text-white text-xs px-4 py-2 text-center">Тестовая версия · каталог пока отключён · не вводите реальные личные данные · заказы и аналитика отключены</p>}
         {/* Нижний паддинг на мобильных — чтобы контент не уходил под
             постоянную нижнюю навигацию (см. MobileTabBar). */}
         <main className="flex-1 pb-[calc(var(--mobile-nav-h)_+_env(safe-area-inset-bottom))] md:pb-0">
@@ -175,7 +174,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Постоянная нижняя навигация — только мобильные (md:hidden внутри) */}
         <MobileTabBar />
         {/* Консультант доступен на любой странице — как в приложении. */}
-        <SupportChat />
+        {!IS_PREVIEW && <SupportChat />}
         <Footer />
       </body>
     </html>

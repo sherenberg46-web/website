@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { getSitemapCount } from '@/lib/api';
 import { getSiteUrl } from '@/lib/site-url';
+import { IS_PREVIEW } from '@/lib/preview-mode';
 
 // Считаем в момент запроса: RAILWAY_PUBLIC_DOMAIN живёт в окружении
 // контейнера, а при статической генерации на этапе сборки его нет.
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 const CHUNK = 5000;
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
+  if (IS_PREVIEW) return { rules: { userAgent: '*', disallow: '/' } };
   const siteUrl = getSiteUrl();
 
   // Карта сайта разбита на части (см. app/sitemap.ts). Next отдаёт их по

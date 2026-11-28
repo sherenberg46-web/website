@@ -220,7 +220,7 @@ export default function CartPage() {
       </h1>
 
       <div className={clsx(ordered && 'hidden')}>
-        <CartPromoBanner />
+        {process.env.NEXT_PUBLIC_GAMESTORE_PREVIEW !== '1' && <CartPromoBanner />}
       </div>
 
       <div

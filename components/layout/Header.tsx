@@ -129,7 +129,7 @@ export function Header() {
             </Link>
 
             {/* Баллы лояльности: «Войти» или баланс */}
-            <LoyaltyChip />
+            {process.env.NEXT_PUBLIC_GAMESTORE_PREVIEW !== '1' && <LoyaltyChip />}
 
             <Link
               href="/cart"
