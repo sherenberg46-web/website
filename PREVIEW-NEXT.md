@@ -7,3 +7,11 @@ Dedicated Dockerfile.preview builds with NEXT_PUBLIC_GAMESTORE_PREVIEW=1. Do not
 Before switching the preview service: verify Next.js build, inspect all direct network paths, verify no external API requests in browser/server and no order submissions, verify robots/noindex and cart behavior. Use synthetic contact details only. Do not copy production credentials, variables, customer data or database. Configure preview root / and Dockerfile.preview only after safety checks and owner approval. Static demo remains available at /preview/.
 
 Build has not been run by this commit. Do not treat it as a tested deployment.
+
+## Railway launch checklist (preview service only)
+
+- Environment: preview; existing service: easygoing-flexibility; source branch: mobile-redesign-2026.
+- Stage all settings together before deployment: root directory /; RAILWAY_DOCKERFILE_PATH=Dockerfile.preview; NEXT_PUBLIC_GAMESTORE_PREVIEW=1; healthcheck /api/preview/health; no custom build/start commands overriding the Dockerfile.
+- Do not add a production API URL, tokens, shared variables, database or customer data. If the deployment log does not show Dockerfile.preview and the offline checks, stop and investigate. The healthcheck must return mode preview, catalogue offline, writes disabled; when preview is disabled, the API route returns 404.
+- First build runs scripts/check-preview.cjs then next build. This tests the pure local read adapter and header config, not full UI behavior or complete network isolation. Inspect logs and browser behavior after successful deployment before using it for test orders.
+- Rollback: restore root /public and remove the two preview service variables, healthcheck /preview/; use the existing static Dockerfile. Do not change production.

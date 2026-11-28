@@ -1,0 +1,30 @@
+// Run before the isolated Next.js build. No network, no credentials.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ts = require('typescript');
+assert.equal(process.env.NEXT_PUBLIC_GAMESTORE_PREVIEW, '1', 'Preview flag must be explicitly enabled');
+const source = fs.readFileSync('lib/preview-mode.ts', 'utf8');
+const result = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }, reportDiagnostics: true });
+assert.equal(result.diagnostics.filter(d => d.category === ts.DiagnosticCategory.Error).length, 0);
+const sandbox = { exports: {} };
+new Function('exports', 'process', result.outputText)(sandbox.exports, process);
+const { IS_PREVIEW, previewRead } = sandbox.exports;
+assert.equal(IS_PREVIEW, true);
+for (const [path, expected] of [
+  ['/health', 200], ['/products?limit=12', 200], ['/products/count', 200],
+  ['/products/sitemap/count', 200], ['/products/123', 503],
+  ['/products/123/editions', 503], ['/loyalty/me', 503],
+  ['/web-orders', 503], ['/web-orders/check-promo', 503],
+  ['/consultant/chat', 503], ['https://example.invalid/products', 403],
+  ['//example.invalid/products', 403],
+]) assert.equal(previewRead(path).status, expected, path);
+assert.deepEqual(previewRead('/products').data, []);
+assert.deepEqual(previewRead('/health').data, { mode: 'preview', catalogue: 'offline', writes: 'disabled' });
+const config = require('../next.config.js');
+(async () => {
+  const rules = await config.headers();
+  const headers = rules.flatMap(rule => rule.headers);
+  assert.ok(headers.some(h => h.key === 'X-Robots-Tag' && h.value.includes('noindex')));
+  assert.ok(headers.some(h => h.key === 'Content-Security-Policy' && h.value.includes("connect-src 'self'") && h.value.includes("form-action 'none'")));
+  console.log('Offline preview checks passed; Next.js build follows.');
+})().catch(e => { console.error(e); process.exitCode = 1; });
