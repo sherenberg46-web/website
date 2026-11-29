@@ -33,7 +33,11 @@ export function previewCataloguePath(input: string): string | null {
     if (key === 'limit' && (!/^\d{1,3}$/.test(value) || +value < 1 || +value > 100)) return null;
     if (key === 'offset' && (!/^\d{1,5}$/.test(value) || +value > 10000)) return null;
     if (['category_id','price_min','price_max','discount_min'].includes(key) && (!/^\d{1,8}(?:\.\d{1,2})?$/.test(value) || +value > 100000)) return null;
-    params.set(key, value);
+    // Temporary preview-only compatibility while the live backend has no GTA aliases.
+    // Both list and count use the same canonical query; no extra upstream requests.
+    const searchValue = key === 'search' && /^(?:gta|гта|g\.t\.a\.?)$/i.test(value.trim())
+      ? 'Grand Theft Auto' : value;
+    params.set(key, searchValue);
   }
   if (LIST.has(path) && path !== '/products/count' && !params.has('limit')) params.set('limit', '30');
   params.sort();

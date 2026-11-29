@@ -41,4 +41,11 @@ for(const path of ['/web-orders','/loyalty/me','/recommendations/view','/product
 assert.equal(previewImage('https://example.invalid/x.jpg'),'/placeholder.png');
 assert.equal(previewImage('/api/v1/loyalty/me'),'/placeholder.png');
 assert.equal(previewImage('/images/ea-play-wide.jpg'),'/images/ea-play-wide.jpg');
+for (const q of ['gta','ГТА','GTA','G.T.A.']) {
+  for (const path of ['/products','/products/count']) {
+    const result = previewCataloguePath(path+'?search='+encodeURIComponent(q)+'&region=UA&product_type=game');
+    assert.ok(result);
+    assert.equal(new URL(result,'http://preview.invalid').searchParams.get('search'),'Grand Theft Auto');
+  }
+}
 console.log('Public catalogue allowlist checks passed (no network).');
