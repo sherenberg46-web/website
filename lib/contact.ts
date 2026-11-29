@@ -103,11 +103,11 @@ export function checkPreferredContact(raw: string, method: ContactMethod | null)
   const value = raw.trim();
   if (method === 'telegram') {
     if (!value) return invalid('Укажите ник в Telegram');
-    const link = /^(?:https?:\\/\\/)?(?:t\\.me|telegram\\.me)\\/@?([\\w]+)\\/?$/i.exec(value);
+    const link = /^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/@?([\w]+)\/?$/i.exec(value);
     const nick = link ? link[1] : value.replace(/^@/, '');
     if (!TG_RE.test(nick)) return invalid('Укажите ник Telegram: от 5 до 32 символов, латиница, цифры и подчёркивание');
     return {ok:true,kind:'telegram',normalized:'@'+nick,error:null};
   }
-  if (!/^\\+?[\\d\\s()\\-]+$/.test(value) || !/\\d/.test(value)) return invalid('Укажите номер телефона с кодом страны');
+  if (!/^\+?[\d\s()\-]+$/.test(value) || !/\d/.test(value)) return invalid('Укажите номер телефона с кодом страны');
   return checkContact(value);
 }
