@@ -1,3 +1,5 @@
+import { analyticsAllowed } from './cookie-consent';
+
 /**
  * Источник визита на сайт (UTM-метки, переход из рекламы/Instagram/поиска).
  *
@@ -105,7 +107,7 @@ function write(a: Attribution): void {
 
 /** Разобрать текущий визит. Вызывается один раз при загрузке страницы. */
 export function captureVisit(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !analyticsAllowed()) return;
   const params = new URLSearchParams(window.location.search);
   const touch: Touch = {};
   for (const k of UTM_KEYS) {
@@ -136,14 +138,14 @@ export function captureVisit(): void {
 
 /** Сохранённые касания — для заказа с сайта. */
 export function getAttribution(): Attribution | undefined {
-  if (typeof window === 'undefined') return undefined;
+  if (typeof window === 'undefined' || !analyticsAllowed()) return undefined;
   const a = read();
   return a.first || a.last ? a : undefined;
 }
 
 /** Параметр для ссылки на бота: site_<метка> или site (до 64 символов). */
 export function botStartParam(): string {
-  const last = typeof window === 'undefined' ? undefined : read().last?.ref;
+  const last = typeof window === 'undefined' || !analyticsAllowed() ? undefined : read().last?.ref;
   const tag = toTag(last);
   return tag ? `site_${tag}`.slice(0, 64) : 'site';
 }
