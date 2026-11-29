@@ -3,8 +3,8 @@
 import { useRef, useState, type ComponentType } from 'react';
 import { MessageCircle, Loader2 } from 'lucide-react';
 
-export function SupportChatLauncher() {
-  const [Chat, setChat] = useState<ComponentType<{ initialOpen?: boolean }> | null>(null);
+export function SupportChatLauncher({ preview = false }: { preview?: boolean }) {
+  const [Chat, setChat] = useState<ComponentType<{ initialOpen?: boolean; preview?: boolean }> | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const pending = useRef(false);
@@ -26,7 +26,7 @@ export function SupportChatLauncher() {
   }
 
   // Keep the mounted chat and its conversation after closing the panel.
-  if (Chat) return <Chat initialOpen />;
+  if (Chat) return <Chat initialOpen preview={preview} />;
 
   return (
     <>

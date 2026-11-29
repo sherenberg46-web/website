@@ -174,7 +174,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Постоянная нижняя навигация — только мобильные (md:hidden внутри) */}
         <MobileTabBar />
         {/* Консультант доступен на любой странице — как в приложении. */}
-        {!IS_PREVIEW && <SupportChatLauncher />}
+        <SupportChatLauncher preview={IS_PREVIEW} />
         <Footer />
       </body>
     </html>

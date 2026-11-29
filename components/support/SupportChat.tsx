@@ -62,7 +62,7 @@ function parseMessage(text: string) {
  * либо уходил совсем. Логика и бэкенд общие (/consultant/chat), отличается
  * только оформление — здесь оно в стиле сайта, а не мини-приложения.
  */
-export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) {
+export function SupportChat({ initialOpen = false, preview = false }: { initialOpen?: boolean; preview?: boolean }) {
   const router = useRouter();
 
   const [open, setOpen] = useState(initialOpen);
@@ -94,8 +94,8 @@ export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) 
   // sessionStorage есть только в браузере — читаем после монтирования,
   // иначе разметка на сервере и клиенте разойдётся.
   useEffect(() => {
-    setVisitor(loadVisitor());
-  }, []);
+    if (!preview) setVisitor(loadVisitor());
+  }, [preview]);
 
   /**
    * Ключ разговора. Живёт во вкладке: перезагрузил страницу — тот же ключ,
@@ -105,7 +105,7 @@ export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) 
    * Ничего личного в нём нет — случайная строка, не привязанная к человеку.
    */
   const sessionRef = useRef<string>('');
-  if (!sessionRef.current && typeof window !== 'undefined') {
+  if (!preview && !sessionRef.current && typeof window !== 'undefined') {
     const KEY = 'gs_chat_session';
     let sid = window.sessionStorage?.getItem(KEY) ?? '';
     if (!sid) {
@@ -433,7 +433,8 @@ export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) 
 
             {/* Знакомство. Без имени и контакта писать Максу нельзя: если человек
                 закроет вкладку, связаться с ним будет не по чему. */}
-            {!visitor && (
+            {preview && <div className="p-4 border-t border-border shrink-0 text-sm text-text-secondary" role="status">Тестовый режим: интерфейс консультанта доступен для проверки. Отправка сообщений и контактов отключена.</div>}
+            {!preview && !visitor && (
               <div className="flex flex-col gap-2 p-3 border-t border-border shrink-0">
                 <p className="text-xs text-text-secondary">
                   Прежде чем написать, представьтесь — так менеджер сможет связаться с вами, если
@@ -491,7 +492,7 @@ export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) 
             )}
 
             {/* Плашка «Позвать менеджера» — пока блок связи не открыт */}
-            {visitor && !needsManager && (
+            {!preview && visitor && !needsManager && (
               <div className="flex justify-center pb-2 shrink-0">
                 <button
                   onClick={callManager}
@@ -503,7 +504,7 @@ export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) 
             )}
 
             {/* Ввод — только после знакомства */}
-            {visitor && (
+            {!preview && visitor && (
             <div className="flex items-end gap-2 p-3 border-t border-border shrink-0">
               <textarea
                 value={input}

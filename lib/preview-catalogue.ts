@@ -123,9 +123,14 @@ export async function readPreviewCatalogue(input: string): Promise<Reply> {
   const inFlight = pending.get(path);
   if (inFlight) return inFlight;
   started = started.filter(t => t > now - 60_000);
-  if (pending.size >= 8 || started.length >= 30 || cooldownUntil > now) return blocked(503);
+  const isTopup = path.startsWith('/products?') && new URL(path,'http://preview.invalid').searchParams.get('product_type') === 'topup';
+  if (pending.size >= 8 || started.length >= 30 || cooldownUntil > now) {
+    if (isTopup) console.warn('[preview topup] catalogue protection limit reached');
+    return blocked(503);
+  }
   started.push(now);
   const request = upstream(path).then(reply => {
+    if (isTopup) console.info('[preview topup] status='+reply.status+' count='+(Array.isArray(reply.data)?reply.data.length:'n/a'));
     if (reply.status === 200) {
       if (cache.size >= 120) cache.delete(cache.keys().next().value!);
       cache.set(path, {until:Date.now() + TTL, reply});
