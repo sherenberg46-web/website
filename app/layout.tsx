@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { jsonLd } from '@/lib/json-ld';
+import { SOCIAL_LINKS } from '@/lib/social-links';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
@@ -116,6 +117,7 @@ const organizationLd = {
   currenciesAccepted: 'BYN',
   openingHours: 'Mo-Su 10:00-22:00',
   sameAs: [
+    ...SOCIAL_LINKS.map(s => s.url),
     process.env.NEXT_PUBLIC_TG_BOT || 'https://t.me/GameDigitalShop_bot',
     COMPANY.telegram,
   ],

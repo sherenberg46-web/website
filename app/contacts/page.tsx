@@ -4,6 +4,7 @@ import { MessageCircle, Clock, Phone } from 'lucide-react';
 import { getTelegramLink, getManagerLink } from '@/lib/api';
 import { COMPANY } from '@/lib/company';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
+import { SocialLinks } from '@/components/layout/SocialLinks';
 
 export const metadata: Metadata = {
   title: 'Контакты',
@@ -49,7 +50,7 @@ export default function ContactsPage() {
           >
             <MessageCircle className="w-8 h-8 text-accent mb-3" />
             <h3 className="font-semibold text-text-primary mb-1 group-hover:text-accent transition-colors">
-              Telegram
+              Telegram-бот
             </h3>
             <p className="text-text-secondary text-sm">@GameDigitalShop_bot</p>
             <p className="text-text-secondary text-xs mt-2">
@@ -69,6 +70,8 @@ export default function ContactsPage() {
           </div>
         </ScrollReveal>
       </div>
+
+      <div className="mb-12"><SocialLinks /></div>
 
       {/* Телефон и Viber — один и тот же номер. Для части покупателей это
           единственный привычный способ связи, а для доверия к магазину живой

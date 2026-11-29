@@ -14,6 +14,7 @@ import { FAQ } from '@/components/home/FAQ';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
 import { MobilePlusChooser } from '@/components/home/MobilePlusChooser';
 import { TrTopupNotice } from '@/components/products/TrTopupNotice';
+import { SocialLinks } from '@/components/layout/SocialLinks';
 
 // Регион берётся из cookie → страница рендерится динамически,
 // данные при этом кэшируются на уровне fetch (revalidate в lib/api).
@@ -198,6 +199,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <div className="max-w-7xl mx-auto px-4 py-8"><SocialLinks /></div>
       <HowToBuy />
       <FAQ />
     </>
