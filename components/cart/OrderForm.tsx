@@ -11,6 +11,7 @@ import { PLUS5_CODE, plus5Active, plus5Available, markPlus5Used } from '@/lib/pl
 import { LEVEL5_CODE, level5Active } from '@/lib/level5';
 import { checkPreferredContact, CONTACT_LABELS, type ContactMethod } from '@/lib/contact';
 import { getAttribution } from '@/lib/attribution';
+import { getGa4PurchaseContext } from '@/components/analytics/GoogleAnalytics';
 import { gamePassOfferById } from '@/lib/xbox';
 import { steamRegionByProductId } from '@/lib/steam';
 import {
@@ -382,6 +383,7 @@ export function OrderForm({ onOrdered }: Props) {
         }
       }
 
+      const ga4 = await getGa4PurchaseContext();
       const created = await createWebOrder({
         items: items.map((i) => ({
           product_id: i.product_id,
@@ -425,6 +427,7 @@ export function OrderForm({ onOrdered }: Props) {
         points_to_spend: pointsUsed || undefined,
         // Источник визита: UTM / referrer, сохранённые при заходе на сайт
         attribution: getAttribution(),
+        ...(ga4 ? { ga4 } : {}),
       }, ctl.signal, tgSession);
       setOrderId(created.order_id ?? null);
       // Страховка: код ушёл в заказ, а сервер скидку не посчитал

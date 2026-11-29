@@ -6,10 +6,11 @@ import './globals.css';
 import { Header } from '@/components/layout/Header';
 import { PromoStrip } from '@/components/layout/PromoStrip';
 import { Footer } from '@/components/layout/Footer';
-import { MetaPixel } from '@/components/analytics/MetaPixel';
-import { Attribution } from '@/components/analytics/Attribution';
-import { YandexMetrika } from '@/components/analytics/YandexMetrika';
-import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
+import { CookieConsent } from '@/components/analytics/CookieConsent';
+
+
+
+
 import { getSiteUrl } from '@/lib/site-url';
 import { COMPANY } from '@/lib/company';
 import { SupportChatLauncher } from '@/components/support/SupportChatLauncher';
@@ -161,10 +162,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-bg-page text-text-primary min-h-screen flex flex-col">
-        <MetaPixel />
-        <Attribution />
-        <YandexMetrika />
-        <GoogleAnalytics />
+        
+        
+        
+        
+        <CookieConsent />
         <Header />
         {/* Анонс акции PLUS5 — под фиксированной шапкой, скрывается сам
             по концу срока или после использования кода. */}

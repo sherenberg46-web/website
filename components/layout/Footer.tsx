@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { getTelegramLink } from '@/lib/api';
 import { COMPANY } from '@/lib/company';
 import { SocialLinks } from './SocialLinks';
+import { CookieSettingsButton } from '@/components/analytics/CookieConsent';
 
 const SHOP_LINKS = [
   { href: '/games', label: 'Каталог игр' },
@@ -165,6 +166,7 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              <li><CookieSettingsButton /></li>
             </ul>
           </div>
         </div>
