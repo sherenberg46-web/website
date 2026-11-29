@@ -114,6 +114,12 @@ export default async function HomePage() {
             className="flex w-full items-center gap-4 overflow-hidden rounded-xl border border-border bg-surface-1 p-3 transition-colors hover:border-accent lg:gap-0 lg:p-0">
             <div className="relative w-24 shrink-0 aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 lg:h-[300px] lg:w-[55%] lg:aspect-auto lg:rounded-none">
               <FitImage src={normalizeImageUrl(gta.image_url)} alt={gta.title} className="absolute inset-0" sizes="(min-width: 1280px) 686px, (min-width: 1024px) 55vw, 96px" />
+              {/* Десктоп: официальный широкий арт Rockstar. FitImage под ним
+                  остаётся резервом при недоступности внешнего изображения. */}
+              <div aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden bg-cover bg-[center_35%] lg:block"
+                style={{ backgroundImage: 'url("https://www.rockstargames.com/VI/_next/static/media/Jason_and_Lucia_01_landscape.12x2gvspcm_3m.jpg?akim=1&imdensity=1&imwidth=3840")' }}
+              />
             </div>
             <div className="min-w-0 flex-1 lg:px-10 lg:py-6">
               <p className="text-xs font-semibold text-accent lg:text-sm lg:uppercase lg:tracking-wider">Рекомендуемая игра</p>
