@@ -7,6 +7,9 @@ import { getRegion } from '@/lib/region-server';
 import type { Banner, Product } from '@/lib/types';
 import { HeroSlider } from '@/components/home/HeroSlider';
 import { ProductCarousel } from '@/components/home/ProductCarousel';
+import { FitImage } from '@/components/ui/FitImage';
+import { normalizeImageUrl } from '@/lib/api';
+import { gamePath } from '@/lib/product-url';
 import { RecentlyViewed } from '@/components/home/RecentlyViewed';
 import { Benefits } from '@/components/home/Benefits';
 import { HowToBuy } from '@/components/home/HowToBuy';
@@ -33,12 +36,27 @@ function val<T>(r: PromiseSettledResult<T>, fallback: T): T {
   return r.status === 'fulfilled' ? r.value : fallback;
 }
 
+function isGtaBanner(b: { title: string; subtitle: string }) {
+  return /(?:grand theft auto|gta)\s*(?:vi|6)(?![a-z0-9])/i.test(`${b.title ?? ''} ${b.subtitle ?? ''}`);
+}
+
+function pickGta(products: Product[]) {
+  return products.find(p => {
+    const title = p.title.replace(/[™®]/g, '').trim();
+    return /^(?:grand theft auto vi|gta vi|gta 6)(?:\s*[:–-]?\s*standard edition)?$/i.test(title)
+      && p.region === 'UA' && p.product_type === 'game' && !p.is_preorder
+      && !!p.image_url && p.price_byn != null && p.price_byn > 0
+      && /PS5/i.test(p.platform ?? '')
+      && (!p.release_date || new Date(p.release_date).getTime() <= Date.now());
+  });
+}
+
 export default async function HomePage() {
   const region = getRegion();
   const isTR = region === 'TR';
 
   const empty: Product[] = [];
-  const [bannersR, newGamesR, preordersR, top10R, onSaleR, popularR] =
+  const [bannersR, newGamesR, preordersR, top10R, onSaleR, popularR, gtaR] =
     await Promise.allSettled([
       getBanners(),
       // new_games всегда отдаёт UA-каталог (несёт цены обоих регионов) — как в Mini App
@@ -49,9 +67,12 @@ export default async function HomePage() {
       // выцарапывала наверх игры по 10 BYN с −90 %.
       getProducts({ task_type: 'sales', sort: 'price_desc', region, limit: 12 }),
       getPopularProducts(20, region),
+      isTR ? Promise.resolve(empty) : getProducts({ search: 'Grand Theft Auto VI', product_type: 'game', region: 'UA', limit: 30 }),
     ]);
 
-  const banners = val<Banner[]>(bannersR, []);
+  const allBanners = val<Banner[]>(bannersR, []);
+  const banners = allBanners.filter(b => !isGtaBanner(b));
+  const gta = isTR ? undefined : pickGta(val(gtaR, empty));
   const newGames = val(newGamesR, empty);
   const preorders = val(preordersR, empty);
   const top10 = val(top10R, empty);
@@ -85,8 +106,24 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: jsonLd(faqJsonLd()) }}
       />
 
-      {/* Hero */}
-      <HeroSlider banners={banners} />
+      {/* Остальные акции сохраняются; GTA VI получает компактную карточку. */}
+      {(banners.length > 0 || (!gta && allBanners.length === 0)) && <HeroSlider banners={banners} />}
+      {gta && (
+        <section className="max-w-7xl mx-auto px-4 pt-4" aria-label="Рекомендуемая игра">
+          <Link href={gamePath(gta.id, gta.platform)} prefetch={false}
+            className="flex w-full items-center gap-4 overflow-hidden rounded-xl border border-border bg-surface-1 p-3 transition-colors hover:border-accent lg:gap-0 lg:p-0">
+            <div className="relative w-24 shrink-0 aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 lg:h-[300px] lg:w-[55%] lg:aspect-auto lg:rounded-none">
+              <FitImage src={normalizeImageUrl(gta.image_url)} alt={gta.title} className="absolute inset-0" sizes="(min-width: 1280px) 686px, (min-width: 1024px) 55vw, 96px" />
+            </div>
+            <div className="min-w-0 flex-1 lg:px-10 lg:py-6">
+              <p className="text-xs font-semibold text-accent lg:text-sm lg:uppercase lg:tracking-wider">Рекомендуемая игра</p>
+              <p className="mt-1 text-lg font-bold text-text-primary lg:mt-3 lg:text-3xl">{gta.title}</p>
+              <p className="mt-1 text-sm text-text-secondary lg:mt-3 lg:text-lg">PS5 · {gta.price_byn} BYN</p>
+              <span className="mt-3 inline-block font-semibold text-accent lg:mt-5 lg:rounded-lg lg:bg-accent lg:px-7 lg:py-3 lg:text-accent-contrast">Купить игру →</span>
+            </div>
+          </Link>
+        </section>
+      )}
 
       {/* Заголовок страницы, обещание и первичный CTA.
           У главной не было своего h1 вовсе: единственный h1 жил внутри
