@@ -139,11 +139,6 @@ export default async function GamePage({ params }: Props) {
   // Отдельно об игре и отдельно о магазине: первые бывают редко и только у
   // известных игр, вторые одни на весь магазин и отвечают на другой вопрос —
   // не «хорошая ли игра», а «дойдёт ли до меня код».
-  const [reviews, storeReviews] = await Promise.all([
-    getProductReviews(id),
-    getStoreReviews(),
-  ]);
-
   const langs = languageInfo(product.lang_audio, product.lang_subs);
 
   // Покупку закрываем по региону самого товара, а не по cookie: так TR-игра
@@ -155,7 +150,7 @@ export default async function GamePage({ params }: Props) {
 
   // Похожие: тот же жанр, регион обязателен (иначе дубли), сортировка по рейтингу
   const mainGenre = product.genre?.split(',')[0]?.trim();
-  const similar = await getProducts({
+  const similarPromise = getProducts({
     genre: mainGenre || undefined,
     product_type: 'game',
     sort: 'rating',
@@ -164,6 +159,12 @@ export default async function GamePage({ params }: Props) {
   })
     .then((ps) => ps.filter((p) => p.id !== id).slice(0, 6))
     .catch(() => []);
+  // Independent secondary catalogue data: run together, without changing prices or cache TTLs.
+  const [reviews, storeReviews, similar] = await Promise.all([
+    getProductReviews(id),
+    getStoreReviews(),
+    similarPromise,
+  ]);
 
   const imageUrl = normalizeImageUrl(product.image_url);
   const platforms = product.platform?.split(',').map((p) => p.trim()) ?? [];
