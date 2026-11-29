@@ -1,6 +1,7 @@
 'use client';
 
 import Script from 'next/script';
+import { analyticsAllowed } from '@/lib/cookie-consent';
 
 /**
  * Google Analytics 4.
@@ -44,8 +45,8 @@ export const ga4PurchaseEnabled = process.env.NEXT_PUBLIC_GA4_PURCHASE_ENABLED =
 /** Read existing GA identifiers through the supported gtag API, only after opt-in.
  * Timeout, blocked scripts and missing identifiers must never prevent a purchase.
  */
-export async function getGa4PurchaseContext(consent: boolean): Promise<Ga4PurchaseContext | undefined> {
-  if (!ga4PurchaseEnabled || !consent || typeof window === 'undefined') return undefined;
+export async function getGa4PurchaseContext(): Promise<Ga4PurchaseContext | undefined> {
+  if (!ga4PurchaseEnabled || !analyticsAllowed() || typeof window === 'undefined') return undefined;
   const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
   if (typeof gtag !== 'function') return undefined;
   const read = (field: 'client_id' | 'session_id') => new Promise<unknown>((resolve) => {
@@ -65,5 +66,6 @@ export async function getGa4PurchaseContext(consent: boolean): Promise<Ga4Purcha
   if (typeof session !== 'number' && typeof session !== 'string') return undefined;
   const sid = String(session);
   if (!/^[0-9]{1,12}$/.test(sid) || Number(sid) <= 0) return undefined;
+  if (!analyticsAllowed()) return undefined;
   return { consent: true, client_id: client, session_id: sid };
 }
