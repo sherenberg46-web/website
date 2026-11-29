@@ -1,3 +1,5 @@
+import { marketingAllowed } from './cookie-consent';
+
 /**
  * Отправка событий в пиксель Meta.
  *
@@ -14,6 +16,6 @@ declare global {
 }
 
 export function fbTrack(event: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.fbq !== 'function') return;
+  if (!marketingAllowed() || typeof window === 'undefined' || typeof window.fbq !== 'function') return;
   window.fbq('track', event, params);
 }
