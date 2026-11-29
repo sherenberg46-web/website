@@ -11,7 +11,7 @@ import { PLUS5_CODE, plus5Active, plus5Available, markPlus5Used } from '@/lib/pl
 import { LEVEL5_CODE, level5Active } from '@/lib/level5';
 import { checkPreferredContact, CONTACT_LABELS, type ContactMethod } from '@/lib/contact';
 import { getAttribution } from '@/lib/attribution';
-import { ga4PurchaseEnabled, getGa4PurchaseContext } from '@/components/analytics/GoogleAnalytics';
+import { getGa4PurchaseContext } from '@/components/analytics/GoogleAnalytics';
 import { gamePassOfferById } from '@/lib/xbox';
 import { steamRegionByProductId } from '@/lib/steam';
 import {
@@ -68,7 +68,6 @@ export function OrderForm({ onOrdered }: Props) {
     setContactTouched(false);
   }
   const [comment, setComment] = useState('');
-  const [purchaseAnalyticsConsent, setPurchaseAnalyticsConsent] = useState(false);
   // Те же поля, что спрашивает Mini App: без них менеджер не сможет выдать игру.
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
   const [psEmail, setPsEmail] = useState('');
@@ -384,7 +383,7 @@ export function OrderForm({ onOrdered }: Props) {
         }
       }
 
-      const ga4 = await getGa4PurchaseContext(purchaseAnalyticsConsent);
+      const ga4 = await getGa4PurchaseContext();
       const created = await createWebOrder({
         items: items.map((i) => ({
           product_id: i.product_id,
@@ -894,16 +893,6 @@ export function OrderForm({ onOrdered }: Props) {
           >
             {error}
           </p>
-        )}
-
-        {ga4PurchaseEnabled && (
-          <label className="flex items-start gap-2 text-xs text-text-secondary">
-            <input type="checkbox" checked={purchaseAnalyticsConsent}
-              onChange={(e) => setPurchaseAnalyticsConsent(e.target.checked)}
-              disabled={status === 'loading'} />
-            <span>Разрешаю передать в Google Analytics идентификаторы посещения, сумму и сведения о товарах заказа
-              для оценки эффективности сайта. Необязательно для заказа.</span>
-          </label>
         )}
 
         {/* Итого + основное действие */}
