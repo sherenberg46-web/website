@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { getTelegramLink } from '@/lib/api';
 import { COMPANY } from '@/lib/company';
+import { SocialLinks } from './SocialLinks';
 
 const SHOP_LINKS = [
   { href: '/games', label: 'Каталог игр' },
@@ -58,6 +59,7 @@ export function Footer() {
               </svg>
               @GameDigitalShop_bot
             </a>
+            <SocialLinks compact />
           </div>
 
           {/* Shop links */}

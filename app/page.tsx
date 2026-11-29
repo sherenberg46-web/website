@@ -14,6 +14,7 @@ import { FAQ } from '@/components/home/FAQ';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
 import { MobilePlusChooser } from '@/components/home/MobilePlusChooser';
 import { TrTopupNotice } from '@/components/products/TrTopupNotice';
+import { SocialLinks, SocialQuickLinks } from '@/components/layout/SocialLinks';
 
 // Регион берётся из cookie → страница рендерится динамически,
 // данные при этом кэшируются на уровне fetch (revalidate в lib/api).
@@ -113,6 +114,8 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <div className="md:hidden max-w-7xl mx-auto px-4 pt-3"><SocialQuickLinks /></div>
+
       {/* Mobile subscription chooser: existing plan prices, IDs and cart. */}
       <section className="md:hidden mx-auto px-4 pt-5" aria-label="Подписки PlayStation Plus">
         <MobilePlusChooser initialRegion={region} />
@@ -198,6 +201,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <div className="hidden md:block max-w-7xl mx-auto px-4 py-8"><SocialLinks /></div>
       <HowToBuy />
       <FAQ />
     </>

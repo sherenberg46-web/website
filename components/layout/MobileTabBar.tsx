@@ -8,6 +8,7 @@ import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { getTelegramLink } from '@/lib/api';
+import { SocialQuickLinks } from './SocialLinks';
 import { getPlatform } from '@/lib/platforms';
 import { usePlatform } from './usePlatform';
 import { SearchOverlay } from './SearchOverlay';
@@ -198,6 +199,7 @@ export function MobileTabBar() {
             className="flex-1 overflow-y-auto py-2"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}
           >
+            <div className="px-3 pb-3"><SocialQuickLinks /></div>
             <nav className="flex flex-col px-2">
               {nav.map((link) => {
                 const active =
@@ -251,7 +253,7 @@ export function MobileTabBar() {
                 className="btn btn-primary btn-block"
               >
                 <Send className="w-4 h-4" />
-                Открыть в Telegram
+                Открыть магазин в Telegram
               </a>
             </div>
           </div>
