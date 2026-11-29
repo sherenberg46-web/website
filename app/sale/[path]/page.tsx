@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { DataError } from '@/components/ui/DataError';
 import { getSaleCollectionByPath } from '@/lib/api';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import Link from 'next/link';
 
-export const revalidate = 120;
+// Preview only: the public catalogue adapter is offline during build and
+// reads the live catalogue at runtime. Restore the original ISR for main.
+export const dynamic = 'force-dynamic';
 
 interface Props { params: { path: string } }
 
@@ -22,8 +25,9 @@ export default async function SaleCollectionPage({ params }: Props) {
   let sc;
   try {
     sc = await getSaleCollectionByPath(params.path);
-  } catch {
-    notFound();
+  } catch (error) {
+    if ((error as { status?: number } | null)?.status === 404) notFound();
+    return <DataError title="Распродажа временно недоступна" />;
   }
 
   return (

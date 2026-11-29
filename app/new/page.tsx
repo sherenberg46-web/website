@@ -10,7 +10,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/new' },
 };
 
-export const revalidate = 120;
+// Preview only: the public catalogue adapter is offline during build and
+// reads the live catalogue at runtime. Restore the original ISR for main.
+export const dynamic = 'force-dynamic';
 
 export default async function NewPage() {
   const products = await getProducts({ task_type: 'new_games', limit: 40 }).catch(() => null);

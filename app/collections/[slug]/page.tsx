@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { DataError } from '@/components/ui/DataError';
 import { getCollectionBySlug } from '@/lib/api';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import Link from 'next/link';
 
-export const revalidate = 300;
+// Preview only: the public catalogue adapter is offline during build and
+// reads the live catalogue at runtime. Restore the original ISR for main.
+export const dynamic = 'force-dynamic';
 
 interface Props { params: { slug: string } }
 
@@ -27,8 +30,9 @@ export default async function CollectionPage({ params }: Props) {
   let collection;
   try {
     collection = await getCollectionBySlug(params.slug);
-  } catch {
-    notFound();
+  } catch (error) {
+    if ((error as { status?: number } | null)?.status === 404) notFound();
+    return <DataError title="Подборка временно недоступна" />;
   }
   const title = TITLE_OVERRIDES[params.slug] ?? collection.title;
 
