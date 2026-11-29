@@ -35,12 +35,14 @@ const STATIC_PAGES: {
   // Посадочная под платформу. Пока каталог целиком PlayStation, платформа
   // одна; с добавлением Xbox/Steam здесь появятся /games/xbox и /games/steam.
   { path: '/games/ps', priority: 0.9, changeFrequency: 'daily' },
+  { path: '/games/ps5', priority: 0.8, changeFrequency: 'daily' },
   { path: '/sale', priority: 0.9, changeFrequency: 'daily' },
   { path: '/new', priority: 0.8, changeFrequency: 'daily' },
   { path: '/preorders', priority: 0.8, changeFrequency: 'daily' },
   { path: '/subscriptions', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/ea-play', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/topup', priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/topup/turkey', priority: 0.8, changeFrequency: 'weekly' },
   // Витрина Xbox — пока одна страница: Game Pass Ultimate.
   { path: '/xbox', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/steam', priority: 0.8, changeFrequency: 'weekly' },

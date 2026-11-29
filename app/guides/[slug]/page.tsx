@@ -44,6 +44,7 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
           <Link className="btn btn-primary" href={g.slug === 'region-ua-akkaunt-playstation' ? '/topup' : '/games/ps'}>{g.slug === 'region-ua-akkaunt-playstation' ? 'Пополнение PSN' : 'Каталог игр PS4 и PS5'}</Link>
           <Link className="btn btn-secondary" href="/subscriptions">Подписки PS Plus</Link>
           <Link className="btn btn-secondary" href="/sale">Скидки на игры</Link>
+          {g.slug === 'kak-kupit-igru-ps5-v-belarusi' && <Link className="btn btn-secondary" href="/games/ps5">Игры PS5</Link>}
         </div>
       </section>
     </div>
