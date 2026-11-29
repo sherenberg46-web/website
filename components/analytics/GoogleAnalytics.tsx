@@ -32,3 +32,38 @@ export function GoogleAnalytics() {
     </>
   );
 }
+
+export interface Ga4PurchaseContext {
+  consent: true;
+  client_id: string;
+  session_id: string;
+}
+
+export const ga4PurchaseEnabled = process.env.NEXT_PUBLIC_GA4_PURCHASE_ENABLED === '1';
+
+/** Read existing GA identifiers through the supported gtag API, only after opt-in.
+ * Timeout, blocked scripts and missing identifiers must never prevent a purchase.
+ */
+export async function getGa4PurchaseContext(consent: boolean): Promise<Ga4PurchaseContext | undefined> {
+  if (!ga4PurchaseEnabled || !consent || typeof window === 'undefined') return undefined;
+  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
+  if (typeof gtag !== 'function') return undefined;
+  const read = (field: 'client_id' | 'session_id') => new Promise<unknown>((resolve) => {
+    const timeout = window.setTimeout(() => resolve(undefined), 300);
+    try {
+      gtag('get', GA_ID, field, (value: unknown) => {
+        window.clearTimeout(timeout);
+        resolve(value);
+      });
+    } catch {
+      window.clearTimeout(timeout);
+      resolve(undefined);
+    }
+  });
+  const [client, session] = await Promise.all([read('client_id'), read('session_id')]);
+  if (typeof client !== 'string' || !/^[0-9]{1,20}\.[0-9]{1,20}$/.test(client)) return undefined;
+  if (typeof session !== 'number' && typeof session !== 'string') return undefined;
+  const sid = String(session);
+  if (!/^[0-9]{1,12}$/.test(sid) || Number(sid) <= 0) return undefined;
+  return { consent: true, client_id: client, session_id: sid };
+}
