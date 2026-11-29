@@ -1,35 +1,59 @@
-// Optional analytics only. Essential shop cookies are independent of this choice.
-export type CookieChoice = 'accepted' | 'necessary';
+// Essential shop storage is independent of optional analytics and advertising.
+export type CookieChoice = 'accepted' | 'necessary' | 'analytics' | 'marketing';
 const KEY = 'gamestore-cookie-choice-v1';
 const CHANGE = 'gamestore-cookie-choice-change';
 export const OPEN_COOKIE_SETTINGS = 'gamestore-open-cookie-settings';
 let memory: CookieChoice | null = null;
 
+export function decodeCookieChoice(value: unknown): CookieChoice | null {
+  return value === 'accepted' || value === 'necessary' || value === 'analytics' || value === 'marketing' ? value : null;
+}
+
+export function choiceFromCategories(analytics: boolean, marketing: boolean): CookieChoice {
+  return analytics ? (marketing ? 'accepted' : 'analytics') : (marketing ? 'marketing' : 'necessary');
+}
+
+export function categoriesForChoice(choice: CookieChoice | null) {
+  return { analytics: choice === 'accepted' || choice === 'analytics',
+    marketing: choice === 'accepted' || choice === 'marketing' };
+}
+
 export function readCookieChoice(): CookieChoice | null {
   if (typeof window === 'undefined') return null;
-  try {
-    const value = window.localStorage.getItem(KEY);
-    return value === 'accepted' || value === 'necessary' ? value : memory;
-  } catch {
-    return memory;
-  }
+  if (memory !== null) return memory;
+  try { return decodeCookieChoice(window.localStorage.getItem(KEY)); }
+  catch { return null; }
 }
 
 export function analyticsAllowed(): boolean {
-  return readCookieChoice() === 'accepted';
+  return categoriesForChoice(readCookieChoice()).analytics;
+}
+
+export function marketingAllowed(): boolean {
+  return categoriesForChoice(readCookieChoice()).marketing;
+}
+
+function clearAttribution() {
+  try { window.localStorage.removeItem('gamestore-attribution'); } catch {}
 }
 
 export function saveCookieChoice(value: CookieChoice): void {
   if (typeof window === 'undefined') return;
-  const previous = readCookieChoice();
+  const before = categoriesForChoice(readCookieChoice());
+  const after = categoriesForChoice(value);
   memory = value;
-  try { window.localStorage.setItem(KEY, value); } catch {
-    // Private browsers can block storage; keep the choice for this page.
-  }
-  if (previous === 'accepted' && value === 'necessary') {
-    // Loaded vendor scripts can keep running after React unmounts.
-    // A fresh document does not mount any optional tracking scripts.
-    try { window.localStorage.removeItem('gamestore-attribution'); } catch {}
+  let persisted = false;
+  try {
+    window.localStorage.setItem(KEY, value);
+    persisted = window.localStorage.getItem(KEY) === value;
+  } catch {}
+  if (!after.analytics) clearAttribution();
+  // Unmounting does not stop already-loaded third-party scripts. Reload on revocation.
+  if ((before.analytics && !after.analytics) || (before.marketing && !after.marketing)) {
+    if (!persisted) {
+      // If writing fails, remove the stale grant so the next document defaults to denial.
+      try { window.localStorage.removeItem(KEY); } catch {}
+    }
     window.location.reload();
     return;
   }
@@ -39,8 +63,8 @@ export function saveCookieChoice(value: CookieChoice): void {
 export function subscribeCookieChoice(callback: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key !== KEY && event.key !== null) return;
-    // Revoke in other open tabs too. Start from denied if the choice was cleared.
     memory = null;
+    if (!analyticsAllowed()) clearAttribution();
     window.location.reload();
   };
   window.addEventListener(CHANGE, callback);
