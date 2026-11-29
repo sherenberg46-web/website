@@ -75,7 +75,8 @@ export async function generateSitemaps() {
 export default async function sitemap({ id }: { id: number }): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
 
-  const entries = await getSitemapEntries(CHUNK, id * CHUNK).catch(() => []);
+  // A temporary API failure must not masquerade as a valid empty sitemap.
+  const entries = await getSitemapEntries(CHUNK, id * CHUNK);
   const productPages: MetadataRoute.Sitemap = entries.map((e) => ({
     // Облегчённый эндпоинт отдаёт только id и дату правки, без платформы.
     // Весь каталог сейчас PlayStation, поэтому сегмент 'ps' (по умолчанию

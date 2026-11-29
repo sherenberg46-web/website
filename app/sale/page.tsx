@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { catalogIndexing } from '@/lib/catalog-seo';
 import { Suspense } from 'react';
 import { getProducts, getProductCount, getProductGenres, getSaleCollections } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
@@ -10,11 +11,15 @@ import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
-  title: 'Распродажа',
-  description: 'Лучшие скидки на цифровые игры PlayStation. Успейте купить по выгодным ценам.',
-  alternates: { canonical: '/sale' },
-};
+export function generateMetadata({searchParams}: Props): Metadata {
+  const {page,canonical,noindex}=catalogIndexing('/sale',searchParams,PAGE_SIZE);
+  return {
+    title: 'Скидки на игры PS4 и PS5 в Беларуси' + (page>1 ? ' — страница '+page : ''),
+    description: 'Распродажа цифровых игр PlayStation 4 и 5. Смотрите актуальные скидки и цены в BYN, выбирайте игры по платформе и жанру.',
+    alternates:{canonical},
+    ...(noindex ? {robots:{index:false,follow:true}} : {}),
+  };
+}
 
 export const dynamic = 'force-dynamic';
 

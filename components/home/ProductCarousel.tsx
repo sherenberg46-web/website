@@ -125,9 +125,9 @@ export function ProductCarousel({ title, products, viewAllHref, accentTitle, eye
           onClickCapture={onClickCapture}
           className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 -mx-4 px-4 snap-x snap-mandatory cursor-grab active:cursor-grabbing select-none"
         >
-          {products.map((product, i) => (
+          {products.map((product) => (
             <div key={product.id} className="shrink-0 w-44 sm:w-52 md:w-60 snap-start">
-              <ProductCard product={product} priority={i < 3} />
+              <ProductCard product={product} />
             </div>
           ))}
         </div>

@@ -70,7 +70,7 @@ export function FitImage({
           aria-hidden
           fill
           sizes={sizes}
-          priority={priority}
+          loading="lazy"
           className="object-cover scale-125 blur-2xl brightness-[.4] saturate-150"
         />
       )}

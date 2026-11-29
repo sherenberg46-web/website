@@ -37,6 +37,15 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
         <h1 className="text-3xl font-extrabold">{g.h1}</h1>
         <div className="mt-6" dangerouslySetInnerHTML={{ __html: g.bodyHtml }} />
       </article>
+      <section className="mt-8 rounded-xl border border-border bg-bg-card p-4">
+        <h2 className="text-xl font-bold">Выберите игры и пополнение PlayStation</h2>
+        <p className="mt-2 text-sm text-text-secondary">Посмотрите действующие цены и доступные товары в магазине.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link className="btn btn-primary" href={g.slug === 'region-ua-akkaunt-playstation' ? '/topup' : '/games/ps'}>{g.slug === 'region-ua-akkaunt-playstation' ? 'Пополнение PSN' : 'Каталог игр PS4 и PS5'}</Link>
+          <Link className="btn btn-secondary" href="/subscriptions">Подписки PS Plus</Link>
+          <Link className="btn btn-secondary" href="/sale">Скидки на игры</Link>
+        </div>
+      </section>
     </div>
   );
 }

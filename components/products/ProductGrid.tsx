@@ -27,7 +27,7 @@ export function ProductGrid({ products, priority = false }: Props) {
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-4 md:grid-cols-4 md:gap-y-8 xl:grid-cols-5">
       {products.map((product, i) => (
-        <ProductCard key={product.id} product={product} priority={priority && i < 4} />
+        <ProductCard key={product.id} product={product} priority={priority && i < 2} />
       ))}
     </div>
   );

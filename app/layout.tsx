@@ -11,7 +11,7 @@ import { YandexMetrika } from '@/components/analytics/YandexMetrika';
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics';
 import { getSiteUrl } from '@/lib/site-url';
 import { COMPANY } from '@/lib/company';
-import { SupportChat } from '@/components/support/SupportChat';
+import { SupportChatLauncher } from '@/components/support/SupportChatLauncher';
 import { MobileTabBar } from '@/components/layout/MobileTabBar';
 
 const inter = Inter({
@@ -175,7 +175,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Постоянная нижняя навигация — только мобильные (md:hidden внутри) */}
         <MobileTabBar />
         {/* Консультант доступен на любой странице — как в приложении. */}
-        <SupportChat />
+        <SupportChatLauncher />
         <Footer />
       </body>
     </html>

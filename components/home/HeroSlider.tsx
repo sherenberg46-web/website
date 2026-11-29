@@ -77,7 +77,7 @@ export function HeroSlider({ banners }: Props) {
               <FitImage
                 src={imageUrl}
                 alt={banner.title}
-                priority
+                priority={current === 0}
                 className="absolute inset-0"
                 sizes="(max-width: 1280px) 100vw, 1280px"
                 onError={() =>

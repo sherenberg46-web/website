@@ -62,10 +62,10 @@ function parseMessage(text: string) {
  * либо уходил совсем. Логика и бэкенд общие (/consultant/chat), отличается
  * только оформление — здесь оно в стиле сайта, а не мини-приложения.
  */
-export function SupportChat() {
+export function SupportChat({ initialOpen = false }: { initialOpen?: boolean }) {
   const router = useRouter();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [messages, setMessages] = useState<Msg[]>([
     { role: 'assistant', content: GREETING },
   ]);

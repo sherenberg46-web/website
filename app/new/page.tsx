@@ -7,8 +7,8 @@ import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { DataError } from '@/components/ui/DataError';
 
 export const metadata: Metadata = {
-  title: 'Новинки',
-  description: 'Новые игры PlayStation — самые свежие релизы в нашем каталоге.',
+  title: 'Новые игры PS4 и PS5 — новинки в Беларуси',
+  description: 'Свежие релизы PlayStation 4 и 5: смотрите новинки, издания и актуальные цены. Цифровые игры для игроков из Беларуси.',
   alternates: { canonical: '/new' },
 };
 
