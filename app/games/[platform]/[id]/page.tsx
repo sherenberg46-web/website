@@ -26,7 +26,7 @@ import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
 import { ProductGrid } from '@/components/products/ProductGrid';
-import { TrTopupNotice } from '@/components/products/TrTopupNotice';
+import { TrTopupOffer } from '@/components/products/TrTopupOffer';
 import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
 import { GameCover } from '@/components/products/GameCover';
@@ -364,7 +364,7 @@ export default async function GamePage({ params }: Props) {
                 покупатель не должен проматывать описание, чтобы увидеть цену.
                 TR-игры временно не продаём: вместо покупки — отбивка. */}
             {trGameBlocked ? (
-              <TrTopupNotice priceByn={product.region === 'TR' ? product.price_byn : product.price_byn_tr} priceTry={product.price_try} />
+              <TrTopupOffer priceTry={product.price_try} />
             ) : (
               <AddToCart product={product} editions={editions} region={region} />
             )}

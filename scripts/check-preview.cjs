@@ -49,3 +49,27 @@ for (const q of ['gta','ГТА','GTA','G.T.A.']) {
   }
 }
 console.log('Public catalogue allowlist checks passed (no network).');
+
+const trPlanSource = fs.readFileSync('lib/tr-topup-plan.ts','utf8');
+const trPlanCompiled = ts.transpileModule(trPlanSource,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.equal(trPlanCompiled.diagnostics.filter(d=>d.category===ts.DiagnosticCategory.Error).length,0);
+const trPlanModule = {exports:{}};
+new Function('exports',trPlanCompiled.outputText)(trPlanModule.exports);
+const {trCards,cheapestTrPlan}=trPlanModule.exports;
+const testCards=trCards([
+ {id:1,title:'PlayStation Store TL 1 000',product_type:'topup',price_byn:80},
+ {id:2,title:'250 лир',product_type:'topup',price_byn:21},
+ {id:3,title:'500 лир',product_type:'topup',price_byn:45},
+ {id:4,title:'1500 лир',product_type:'topup',price_byn:125},
+ {id:5,title:'1000 гривен',product_type:'topup',price_byn:1},
+ {id:6,title:'1000 лир',product_type:'topup',price_byn:0}
+]);
+const example=cheapestTrPlan(testCards,1250);
+assert.equal(example.tl,1250);assert.equal(example.byn,101);
+assert.deepEqual(example.lines.map(x=>[x.card.tl,x.qty]),[[1000,1],[250,1]]);
+assert.equal(cheapestTrPlan(testCards,1250.01).tl,1500);
+assert.equal(cheapestTrPlan(testCards,null),null);
+assert.equal(cheapestTrPlan(testCards,0),null);
+assert.equal(cheapestTrPlan([testCards.find(c=>c.id===2)],2750),null);
+assert.equal(cheapestTrPlan([],1250),null);
+console.log('Turkish PSN bundle checks passed (synthetic prices, no network).');
