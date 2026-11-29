@@ -321,3 +321,14 @@ details > summary::-webkit-details-marker {
 .guide-content a.bg-accent {
   color: var(--accent-contrast);
 }
+
+/* The support launcher must stay above the mobile tab bar, even in WebKit
+   with no PDP CTA height or safe-area value. Keep it below fullscreen menus. */
+.gs-support-launcher {
+  bottom: 5rem;
+  bottom: calc(var(--mobile-nav-h, 3.5rem) + var(--pdp-cta-h, 0px) + env(safe-area-inset-bottom, 0px) + 1rem);
+  z-index: 55;
+}
+@media (min-width: 768px) {
+  .gs-support-launcher { bottom: 1.25rem; z-index: 40; }
+}
