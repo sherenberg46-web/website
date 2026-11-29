@@ -23,6 +23,8 @@ export const dynamic = 'force-dynamic';
 // берутся из макета. Но каноничный адрес нужен и ей, иначе `/?region=UA`
 // и `/?utm_source=...` для робота выглядят как отдельные главные страницы.
 export const metadata: Metadata = {
+  title: { absolute: 'Купить игры PS4 и PS5 в Беларуси | GAME STORE' },
+  description: 'Цифровые игры PlayStation, PS Plus и пополнение PSN в Беларуси. Цены в BYN, оплата удобным способом, гарантия магазина. Смотрите скидки и новинки.',
   alternates: { canonical: '/' },
 };
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { catalogIndexing } from '@/lib/catalog-seo';
 import { Suspense } from 'react';
 import { getProducts, getProductCount, getProductGenres } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
@@ -9,11 +10,15 @@ import { ProductGrid } from '@/components/products/ProductGrid';
 import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
-export const metadata: Metadata = {
-  title: 'Предзаказы',
-  description: 'Предзаказы игр PlayStation — закажите игру до выхода по специальной цене.',
-  alternates: { canonical: '/preorders' },
-};
+export function generateMetadata({searchParams}: Props): Metadata {
+  const {page,canonical,noindex}=catalogIndexing('/preorders',searchParams,PAGE_SIZE);
+  return {
+    title: 'Предзаказ игр PS4 и PS5 в Беларуси' + (page>1 ? ' — страница '+page : ''),
+    description: 'Предстоящие релизы PlayStation. Выбирайте игру и издание, смотрите даты выхода и цены в каталоге.',
+    alternates:{canonical},
+    ...(noindex ? {robots:{index:false,follow:true}} : {}),
+  };
+}
 
 export const dynamic = 'force-dynamic';
 

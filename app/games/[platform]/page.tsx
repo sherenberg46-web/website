@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { catalogIndexing } from '@/lib/catalog-seo';
 import { permanentRedirect, notFound } from 'next/navigation';
 import { getCategories, getProductGenres, getProducts, getProductCount } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
@@ -57,9 +58,8 @@ export function generateMetadata({ params, searchParams }: Props): Metadata {
   const conf = PLATFORMS[params.platform];
   if (!conf) return { title: 'Игры' };
 
-  const offset = Number(searchParams.offset ?? 0);
-  const page = Math.floor(offset / PAGE_SIZE) + 1;
   const base = `/games/${params.platform}`;
+  const {page,canonical,noindex} = catalogIndexing(base,searchParams,PAGE_SIZE);
 
   return {
     title:
@@ -69,7 +69,8 @@ export function generateMetadata({ params, searchParams }: Props): Metadata {
     description: conf.intro,
     // Своя посадочная под платформу: под запрос «купить игры <платформа>»
     // это отдельная страница, а не фильтр каталога.
-    alternates: { canonical: offset > 0 ? `${base}?offset=${offset}` : base },
+    alternates: { canonical },
+    ...(noindex ? { robots: { index:false, follow:true } } : {}),
   };
 }
 

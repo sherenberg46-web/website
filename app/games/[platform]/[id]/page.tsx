@@ -22,6 +22,7 @@ import { KeyFacts } from '@/components/products/KeyFacts';
 import { ProductFaq } from '@/components/products/ProductFaq';
 import { productFaq } from '@/lib/product-faq';
 import { productSeoDescription, productSeoTitle } from '@/lib/seo';
+import { canPublishDirectOffer, isTopupOnlyGame } from '@/lib/catalog-seo';
 import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
@@ -52,8 +53,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // Заголовок и описание собираем коммерчески — см. lib/seo.ts. Раньше в
     // заголовке стояло голое название игры, а в описании — первые 160 знаков
     // сюжета из PS Store, где нет ни цены, ни того, что игру можно купить.
-    const seoTitle = productSeoTitle(title, product.platform);
-    const desc = productSeoDescription({
+    const topupOnly = isTopupOnlyGame(product, getRegion());
+    const seoTitle = topupOnly ? `${title} — PS Store Турция` : productSeoTitle(title, product.platform);
+    const desc = topupOnly ? `${title} для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0,160) : productSeoDescription({
       title,
       platform: product.platform,
       price: product.price_byn,
@@ -144,9 +146,7 @@ export default async function GamePage({ params }: Props) {
   // Покупку закрываем по региону самого товара, а не по cookie: так TR-игра
   // недоступна и по прямой ссылке (поисковик, пересланный URL), даже если у
   // посетителя выбран украинский регион.
-  const trGameBlocked =
-    (product.region === 'TR' || region === 'TR') &&
-    (product.product_type === 'game' || product.product_type === 'dlc');
+  const trGameBlocked = isTopupOnlyGame(product, region);
 
   // Похожие: тот же жанр, регион обязателен (иначе дубли), сортировка по рейтингу
   const mainGenre = product.genre?.split(',')[0]?.trim();
@@ -189,7 +189,7 @@ export default async function GamePage({ params }: Props) {
   const ldDescription =
     cleanDescription && cleanDescription.trim().length > 0
       ? cleanDescription.trim()
-      : `${product.title} для ${platformLabel} — цифровая игра для PlayStation. Быстрая доставка на аккаунт, оплата в BYN.`;
+      : trGameBlocked ? `${product.title} для ${platformLabel} — покупка в турецком PS Store после пополнения кошелька PSN.` : `${product.title} для ${platformLabel} — цифровая игра для PlayStation. Быстрая доставка на аккаунт, оплата в BYN.`;
 
   // Разметка товара для поисковиков.
   //
@@ -235,7 +235,7 @@ export default async function GamePage({ params }: Props) {
     brand: { '@type': 'Brand', name: 'PlayStation' },
     ...(platforms.length ? { gamePlatform: platforms } : {}),
     ...ratingLd,
-    offers: {
+    ...(canPublishDirectOffer(product, region) ? { offers: {
       '@type': 'Offer',
       url: canonical,
       price: product.price_byn,
@@ -244,7 +244,7 @@ export default async function GamePage({ params }: Props) {
         ? 'https://schema.org/PreOrder'
         : 'https://schema.org/InStock',
       seller: { '@type': 'Organization', name: 'GAME STORE' },
-    },
+    } } : {}),
   };
 
   // Хлебные крошки: на странице они есть, но поисковик видит только разметку.
