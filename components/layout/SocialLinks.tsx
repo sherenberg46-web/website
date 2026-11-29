@@ -28,3 +28,21 @@ export function SocialLinks({ compact = false }: { compact?: boolean }) {
     </section>
   );
 }
+
+/** Small, immediately discoverable links for the storefront and mobile menu. */
+export function SocialQuickLinks() {
+  return (
+    <section aria-label="Официальные социальные сети" className="rounded-xl border border-border bg-surface-1 px-3 py-3">
+      <h2 className="text-sm font-semibold text-text-primary mb-2">Мы в соцсетях</h2>
+      <div className="grid grid-cols-3 gap-1.5">
+        {SOCIAL_LINKS.map(s => {
+          const Icon=icons[s.id];
+          return <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.name+' '+s.handle+' — официальный профиль'} className={'min-h-[44px] rounded-lg flex flex-col sm:flex-row items-center justify-center gap-1 px-1 py-2 text-xs font-semibold '+colors[s.id]}>
+            <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{s.name}</span>
+          </a>;
+        })}
+      </div>
+    </section>
+  );
+}
