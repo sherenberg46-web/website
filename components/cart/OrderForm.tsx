@@ -901,7 +901,7 @@ export function OrderForm({ onOrdered }: Props) {
             <input type="checkbox" checked={purchaseAnalyticsConsent}
               onChange={(e) => setPurchaseAnalyticsConsent(e.target.checked)}
               disabled={status === 'loading'} />
-            <span>Разрешаю связать обезличенный идентификатор Google Analytics с покупкой
+            <span>Разрешаю передать в Google Analytics идентификаторы посещения, сумму и сведения о товарах заказа
               для оценки эффективности сайта. Необязательно для заказа.</span>
           </label>
         )}
