@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getSitemapEntries, getSitemapCount } from '@/lib/api';
 import { getSiteUrl } from '@/lib/site-url';
 import { gamePath } from '@/lib/product-url';
+import { guides } from './guides/guides-data';
 
 /**
  * Карта сайта.
@@ -54,9 +55,7 @@ const STATIC_PAGES: {
   { path: '/how-to-buy', priority: 0.5, changeFrequency: 'weekly' },
   // Гайды — SEO-статьи с покупательским намерением, обновляются редко.
   { path: '/guides', priority: 0.7, changeFrequency: 'weekly' },
-  { path: '/guides/kak-kupit-igru-ps5-v-belarusi', priority: 0.7, changeFrequency: 'weekly' },
-  { path: '/guides/kak-oplatit-igry-cherez-erip', priority: 0.7, changeFrequency: 'weekly' },
-  { path: '/guides/region-ua-akkaunt-playstation', priority: 0.7, changeFrequency: 'weekly' },
+  ...guides.map(g => ({ path: '/guides/' + g.slug, priority: 0.7, changeFrequency: 'weekly' as const })),
   { path: '/guarantees', priority: 0.5, changeFrequency: 'weekly' },
   { path: '/contacts', priority: 0.5, changeFrequency: 'weekly' },
   // Правовые документы. Приоритет низкий — по ним не ищут, но в индексе они
