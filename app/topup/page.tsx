@@ -6,6 +6,7 @@ import { getSiteUrl } from '@/lib/site-url';
 import { TOPUP_FAQ, topupFaqJsonLd } from '@/lib/topup-faq';
 import { TopupTabs, type TopupSection } from '@/components/topup/TopupTabs';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
+import { DataError } from '@/components/ui/DataError';
 
 export const metadata: Metadata = {
   title: 'Пополнение кошелька PSN в Беларуси — Украина, Турция, Польша, Индия',
@@ -32,7 +33,8 @@ function isIN(t: string) {
 }
 
 export default async function TopupPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
-  const all = await getProducts({ product_type: 'topup', limit: 100 }).catch(() => []);
+  const result = await getProducts({ product_type: 'topup', limit: 100 }).then(products => Array.isArray(products) ? products : null).catch(() => null);
+  const all = result ?? [];
   const byPrice = (a: { price_byn: number | null }, b: { price_byn: number | null }) =>
     (a.price_byn ?? 0) - (b.price_byn ?? 0);
   const pick = (fn: (t: string) => boolean) =>
@@ -108,7 +110,7 @@ export default async function TopupPage({ searchParams }: { searchParams: Record
         </ScrollReveal>
 
         <ScrollReveal>
-          <TopupTabs sections={sections} preferredRegion={searchParams.region === 'TR' ? 'TR' : undefined} />
+          {result === null ? <DataError title="Не удалось загрузить карты пополнения" message="Каталог временно не ответил. Обновите страницу и попробуйте снова." /> : <TopupTabs sections={sections} preferredRegion={searchParams.region === 'TR' ? 'TR' : undefined} />}
         </ScrollReveal>
 
         <div className="mt-16 prose-dark">
