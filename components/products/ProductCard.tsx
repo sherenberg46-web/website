@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { IS_PREVIEW } from '@/lib/preview-mode';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Heart, ShoppingCart, Star, Check } from 'lucide-react';
@@ -106,7 +107,7 @@ export function ProductCard({ product, priority = false }: Props) {
 
   return (
     <article className="group relative flex flex-col">
-      <Link
+      <Link prefetch={IS_PREVIEW ? false : undefined}
         href={gamePath(product.id, product.platform)}
         className="block transition-transform active:scale-[0.99]"
       >
@@ -203,7 +204,7 @@ export function ProductCard({ product, priority = false }: Props) {
 
       {/* В корзину — вне обложки, ниже цены. Та же логика addItem. */}
       {trBlocked ? (
-        <Link href={gamePath(product.id, product.platform)} className="btn btn-secondary btn-sm btn-block mt-2.5 text-center">
+        <Link prefetch={IS_PREVIEW ? false : undefined} href={gamePath(product.id, product.platform)} className="btn btn-secondary btn-sm btn-block mt-2.5 text-center">
           Через коды PSN
         </Link>
       ) : (

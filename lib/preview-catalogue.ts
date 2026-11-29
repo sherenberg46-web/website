@@ -110,6 +110,16 @@ async function upstream(path: string): Promise<Reply> {
   } finally { clearTimeout(timer); }
 }
 
+// Reserve capacity for the shared top-up catalogue, not additional requests.
+// The original hard ceiling (8 in-flight / 30 starts per minute) and
+// circuit-breaker still apply to every endpoint.
+export function previewCapacity(topup: boolean, inFlight: number, recent: number, cooling: boolean): string | null {
+  if (cooling) return 'cooldown';
+  if (inFlight >= (topup ? 8 : 6)) return 'concurrency';
+  if (recent >= (topup ? 30 : 26)) return 'rate';
+  return null;
+}
+
 export async function readPreviewCatalogue(input: string): Promise<Reply> {
   // Browser and build-time execution can never access the upstream directly.
   if (!IS_PREVIEW || typeof window !== 'undefined' || process.env.PREVIEW_CATALOG_READ !== '1') return previewRead(input);
@@ -124,8 +134,9 @@ export async function readPreviewCatalogue(input: string): Promise<Reply> {
   if (inFlight) return inFlight;
   started = started.filter(t => t > now - 60_000);
   const isTopup = path.startsWith('/products?') && new URL(path,'http://preview.invalid').searchParams.get('product_type') === 'topup';
-  if (pending.size >= 8 || started.length >= 30 || cooldownUntil > now) {
-    if (isTopup) console.warn('[preview topup] catalogue protection limit reached');
+  const reason = previewCapacity(isTopup, pending.size, started.length, cooldownUntil > now);
+  if (reason) {
+    if (isTopup) console.warn('[preview topup] catalogue protection: '+reason);
     return blocked(503);
   }
   started.push(now);

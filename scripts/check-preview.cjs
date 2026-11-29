@@ -91,3 +91,12 @@ assert.equal(canPublishDirectOffer({region:'UA',product_type:'game',price_byn:12
 assert.equal(canPublishDirectOffer({region:'UA',product_type:'game',price_byn:120},'UA'),true);
 assert.equal(canPublishDirectOffer({region:'UA',product_type:'game',price_byn:null},'UA'),false);
 console.log('SEO indexing and direct-offer checks passed (no network).');
+
+const {previewCapacity}=cat.exports;
+assert.equal(previewCapacity(false,6,0,false),'concurrency');
+assert.equal(previewCapacity(true,6,26,false),null);
+assert.equal(previewCapacity(false,0,26,false),'rate');
+assert.equal(previewCapacity(true,8,0,false),'concurrency');
+assert.equal(previewCapacity(true,0,30,false),'rate');
+assert.equal(previewCapacity(true,0,0,true),'cooldown');
+console.log('Preview top-up reservation checks passed (hard protection ceilings unchanged).');
