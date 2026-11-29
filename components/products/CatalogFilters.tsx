@@ -18,6 +18,7 @@ interface Props {
   hideSearch?: boolean;
   /** Спрятать фильтр по размеру скидки */
   hideDiscount?: boolean;
+  hidePlatform?: boolean;
   /** Свой набор сортировок */
   sortOptions?: { value: string; label: string }[];
   /**
@@ -120,6 +121,7 @@ export function CatalogFilters({
   basePath = '/games',
   hideSearch = false,
   hideDiscount = false,
+  hidePlatform = false,
   sortOptions = DEFAULT_SORT,
   baseCountParams = { product_type: 'game' },
 }: Props) {
@@ -354,7 +356,7 @@ export function CatalogFilters({
             )}
 
             {/* Platform */}
-            <div>
+            {!hidePlatform && <div>
               <p className="text-xs uppercase tracking-wider text-text-secondary mb-2 font-medium">
                 Платформа
               </p>
@@ -374,7 +376,7 @@ export function CatalogFilters({
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
 
             {/* Categories */}
             {categories.length > 0 && (
@@ -479,6 +481,7 @@ export function CatalogFilters({
               genres={genres}
               categories={categories}
               hideDiscount={hideDiscount}
+              hidePlatform={hidePlatform}
               showPreorder={showPreorder}
               baseCountParams={baseCountParams}
             />
@@ -623,6 +626,7 @@ function FilterSheet({
   genres,
   categories,
   hideDiscount,
+  hidePlatform,
   showPreorder,
   baseCountParams,
 }: {
@@ -633,6 +637,7 @@ function FilterSheet({
   genres: string[];
   categories: Category[];
   hideDiscount: boolean;
+  hidePlatform: boolean;
   showPreorder: boolean;
   baseCountParams: Record<string, string>;
 }) {
@@ -643,7 +648,7 @@ function FilterSheet({
   useEffect(() => {
     if (!open) return;
     setPending({
-      platform: searchParams.get('platform') ?? '',
+      platform: hidePlatform ? '' : searchParams.get('platform') ?? '',
       genre: searchParams.get('genre') ?? '',
       category_id: searchParams.get('category_id') ?? '',
       price_min: searchParams.get('price_min') ?? '',
@@ -651,7 +656,7 @@ function FilterSheet({
       discount_min: searchParams.get('discount_min') ?? '',
       is_preorder: searchParams.get('is_preorder') ?? '',
     });
-  }, [open, searchParams]);
+  }, [open, searchParams, hidePlatform]);
 
   // Превью счётчика: тот же эндпоинт, что у страницы, но по pending.
   useEffect(() => {
@@ -661,16 +666,17 @@ function FilterSheet({
     const search = searchParams.get('search');
     if (search) params.set('search', search);
     (Object.entries(pending) as [string, string][]).forEach(([k, v]) => {
-      if (v) params.set(k, v);
+      if (v && !(k === 'platform' && hidePlatform)) params.set(k, v);
     });
     params.set('region', getClientRegion());
+    setCount(null);
 
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`${API_BASE}/products/count?${params.toString()}`, { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (d == null) return;
+          if (ctl.signal.aborted || d == null) return;
           setCount(typeof d === 'number' ? d : (d?.count ?? null));
         })
         .catch(() => {
@@ -681,7 +687,7 @@ function FilterSheet({
       clearTimeout(t);
       ctl.abort();
     };
-  }, [open, pending, baseCountParams, searchParams]);
+  }, [open, pending, baseCountParams, searchParams, hidePlatform]);
 
   useSheetLock(open, onClose);
 
@@ -722,7 +728,7 @@ function FilterSheet({
         </div>
       }
     >
-      <Section label="Платформа" value={pending.platform}>
+      {!hidePlatform && <Section label="Платформа" value={pending.platform}>
         <div className="flex flex-wrap gap-2">
           {PLATFORMS.map((p) => (
             <Chip
@@ -734,7 +740,7 @@ function FilterSheet({
             </Chip>
           ))}
         </div>
-      </Section>
+      </Section>}
 
       {genres.length > 0 && (
         <Section label="Жанр" value={pending.genre}>

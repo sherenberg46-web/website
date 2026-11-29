@@ -7,6 +7,7 @@ import { CatalogFilters } from '@/components/products/CatalogFilters';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { CatalogPagination } from '@/components/products/CatalogPagination';
 import { DataError } from '@/components/ui/DataError';
+import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { gamePath, isPlatformSegment } from '@/lib/product-url';
 import type { ProductFilters } from '@/lib/types';
 
@@ -79,7 +80,8 @@ async function PlatformCatalog({ platform, searchParams }: { platform: string; s
 
   const filters: ProductFilters = {
     product_type: 'game',
-    platform: conf.apiPlatform,
+    platform: platform === 'ps' && ['PS4', 'PS5'].includes(searchParams.platform ?? '') ? searchParams.platform : conf.apiPlatform,
+    category_id: searchParams.category_id ? Number(searchParams.category_id) : undefined,
     // Пользовательские сужения поверх платформы — жанр, цена, сортировка.
     search: searchParams.search || undefined,
     sort: searchParams.sort || undefined,
@@ -111,12 +113,12 @@ async function PlatformCatalog({ platform, searchParams }: { platform: string; s
         </p>
       </div>
       <ProductGrid products={products} />
-      <CatalogPagination total={total} pageSize={PAGE_SIZE} offset={offset} />
+      <CatalogPagination total={total} pageSize={PAGE_SIZE} offset={offset} basePath={`/games/${platform}`} />
     </>
   );
 }
 
-async function FiltersSection() {
+async function FiltersSection({ platform }: { platform: string }) {
   const [categories, genres] = await Promise.all([
     getCategories().catch(() => []),
     getProductGenres(),
@@ -126,7 +128,9 @@ async function FiltersSection() {
       <CatalogFilters
       categories={categories}
       genres={genres}
-      baseCountParams={{ product_type: 'game' }}
+      basePath={`/games/${platform}`}
+      hidePlatform={platform !== 'ps'}
+      baseCountParams={{ product_type: 'game', platform: PLATFORMS[platform].apiPlatform }}
     />
     </Suspense>
   );
@@ -151,10 +155,11 @@ export default async function PlatformPage({ params, searchParams }: Props) {
     <div className="max-w-7xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Игры {conf.label}</h1>
       <p className="text-text-secondary text-sm max-w-2xl mb-6">{conf.intro}</p>
-      <FiltersSection />
+      <FiltersSection platform={params.platform} />
       <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-64 bg-bg-card rounded-xl" /></div>}>
         <PlatformCatalog platform={params.platform} searchParams={searchParams} />
       </Suspense>
+      {getRegion() === 'TR' && params.platform === 'ps' && <TrTopupNotice />}
     </div>
   );
 }

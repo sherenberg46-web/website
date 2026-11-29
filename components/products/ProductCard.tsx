@@ -13,6 +13,7 @@ import { useFavouritesStore } from '@/store/favouritesStore';
 import { normalizeImageUrl, getOriginalPrice } from '@/lib/api';
 import { PointsBadge } from '@/components/loyalty/PointsBadge';
 import { gamePath } from '@/lib/product-url';
+import { getClientRegion } from '@/lib/region';
 
 interface Props {
   product: Product;
@@ -64,16 +65,16 @@ export function ProductCard({ product, priority = false }: Props) {
 
   // TR-игры временно не продаём: быстрой покупки с карточки быть не должно.
   const trBlocked =
-    product.region === 'TR' &&
+    (product.region === 'TR' || (mounted && getClientRegion() === 'TR')) &&
     (product.product_type === 'game' || product.product_type === 'dlc');
 
-  const price = product.price_byn;
+  const price = trBlocked && product.region !== 'TR' ? product.price_byn_tr : product.price_byn;
   const discount = product.discount_pct > 0 ? Math.round(product.discount_pct) : 0;
   const oldPrice =
     discount > 0 && price != null ? getOriginalPrice(price, product.discount_pct) : null;
 
   function handleAddToCart() {
-    if (trBlocked) return;
+    if (trBlocked || (getClientRegion() === 'TR' && (product.product_type === 'game' || product.product_type === 'dlc'))) return;
     if (useCartStore.getState().items.some(i => i.product_id === product.id && i.edition_id === null)) {
       router.push('/cart');
       return;
@@ -202,9 +203,9 @@ export function ProductCard({ product, priority = false }: Props) {
 
       {/* В корзину — вне обложки, ниже цены. Та же логика addItem. */}
       {trBlocked ? (
-        <button type="button" disabled className="btn btn-secondary btn-sm btn-block mt-2.5">
-          Сейчас недоступно
-        </button>
+        <Link href={gamePath(product.id, product.platform)} className="btn btn-secondary btn-sm btn-block mt-2.5 text-center">
+          Через коды PSN
+        </Link>
       ) : (
         <button
           type="button"
