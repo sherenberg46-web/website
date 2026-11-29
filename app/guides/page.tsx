@@ -15,7 +15,7 @@ import { guides } from './guides-data';
 export const metadata: Metadata = {
   title: 'Гайды для игроков PlayStation в Беларуси | GAME STORE',
   description:
-    'Как купить игру на PS4/PS5 в Беларуси, оплатить через ЕРИП, разобраться с регионом аккаунта UA. Пошаговые инструкции от gamesstore.by.',
+    'Пошаговые инструкции для игроков из Беларуси: игры PS4 и PS5, подписки PS Plus, пополнение PSN, оплата через ЕРИП и выбор региона.',
   alternates: { canonical: '/guides' },
 };
 
@@ -24,7 +24,7 @@ export default function GuidesIndex() {
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-3xl font-extrabold text-text-primary">Гайды</h1>
       <p className="mt-3 text-text-secondary">
-        Как купить игру, оплатить через ЕРИП и разобраться с регионом аккаунта — коротко и по шагам.
+        Практические инструкции по покупке игр, подписок, пополнению PSN и выбору региона аккаунта.
       </p>
       <div className="mt-8 flex flex-col gap-4">
         {guides.map((g) => (

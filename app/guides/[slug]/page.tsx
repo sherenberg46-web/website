@@ -41,7 +41,7 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
         <h2 className="text-xl font-bold">Выберите игры и пополнение PlayStation</h2>
         <p className="mt-2 text-sm text-text-secondary">Посмотрите действующие цены и доступные товары в магазине.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link className="btn btn-primary" href={g.slug === 'region-ua-akkaunt-playstation' ? '/topup' : '/games/ps'}>{g.slug === 'region-ua-akkaunt-playstation' ? 'Пополнение PSN' : 'Каталог игр PS4 и PS5'}</Link>
+          <Link className="btn btn-primary" href={g.cta?.href ?? (g.slug === 'region-ua-akkaunt-playstation' ? '/topup' : '/games/ps')}>{g.cta?.label ?? (g.slug === 'region-ua-akkaunt-playstation' ? 'Пополнение PSN' : 'Каталог игр PS4 и PS5')}</Link>
           <Link className="btn btn-secondary" href="/subscriptions/ps-plus">Подписки PS Plus</Link>
           <Link className="btn btn-secondary" href="/sale">Скидки на игры</Link>
           {g.slug === 'kak-kupit-igru-ps5-v-belarusi' && <><Link className="btn btn-secondary" href="/games/ps5">Игры PS5</Link><Link className="btn btn-secondary" href="/games/ps4">Игры PS4</Link></>}
