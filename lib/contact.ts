@@ -91,3 +91,23 @@ export function checkContact(raw: string): ContactCheck {
   }
   return { ok: true, kind: 'phone', normalized: `+${normalized}`, error: null };
 }
+
+
+/** Explicit contact choice for the checkout. Legacy validation remains available. */
+export type ContactMethod = 'phone' | 'telegram' | 'viber';
+export const CONTACT_LABELS: Record<ContactMethod, string> = { phone: 'Звонок по телефону', telegram: 'Telegram', viber: 'Viber' };
+
+export function checkPreferredContact(raw: string, method: ContactMethod | null): ContactCheck {
+  const invalid = (error: string): ContactCheck => ({ok:false,kind:method === 'telegram' ? 'telegram' : method ? 'phone' : null,normalized:'',error});
+  if (!method) return invalid('Выберите способ связи');
+  const value = raw.trim();
+  if (method === 'telegram') {
+    if (!value) return invalid('Укажите ник в Telegram');
+    const link = /^(?:https?:\\/\\/)?(?:t\\.me|telegram\\.me)\\/@?([\\w]+)\\/?$/i.exec(value);
+    const nick = link ? link[1] : value.replace(/^@/, '');
+    if (!TG_RE.test(nick)) return invalid('Укажите ник Telegram: от 5 до 32 символов, латиница, цифры и подчёркивание');
+    return {ok:true,kind:'telegram',normalized:'@'+nick,error:null};
+  }
+  if (!/^\\+?[\\d\\s()\\-]+$/.test(value) || !/\\d/.test(value)) return invalid('Укажите номер телефона с кодом страны');
+  return checkContact(value);
+}

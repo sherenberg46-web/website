@@ -9,7 +9,7 @@ import { getClientRegion } from '@/lib/region';
 import { clearPromo, loadPromo } from '@/lib/cart-promo';
 import { PLUS5_CODE, plus5Active, plus5Available, markPlus5Used } from '@/lib/plus5';
 import { LEVEL5_CODE, level5Active } from '@/lib/level5';
-import { checkContact } from '@/lib/contact';
+import { checkPreferredContact, CONTACT_LABELS, type ContactMethod } from '@/lib/contact';
 import { getAttribution } from '@/lib/attribution';
 import { gamePassOfferById } from '@/lib/xbox';
 import { steamRegionByProductId } from '@/lib/steam';
@@ -48,6 +48,24 @@ export function OrderForm({ onOrdered }: Props) {
 
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const [channel, setChannel] = useState<'phone' | 'messenger' | null>(null);
+  const [messenger, setMessenger] = useState<'telegram' | 'viber' | null>(null);
+  const method: ContactMethod | null = channel === 'phone' ? 'phone' : channel === 'messenger' ? messenger : null;
+
+  function chooseContact(next: 'phone' | 'messenger') {
+    if (channel === next) return;
+    setChannel(next);
+    setMessenger(null);
+    setContact('');
+    setContactTouched(false);
+  }
+
+  function chooseMessenger(next: 'telegram' | 'viber') {
+    if (messenger === next) return;
+    setMessenger(next);
+    setContact('');
+    setContactTouched(false);
+  }
   const [comment, setComment] = useState('');
   // Те же поля, что спрашивает Mini App: без них менеджер не сможет выдать игру.
   const [hasAccount, setHasAccount] = useState<boolean | null>(null);
@@ -94,7 +112,7 @@ export function OrderForm({ onOrdered }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const contactCheck = checkContact(contact);
+  const contactCheck = checkPreferredContact(contact, method);
   const contactError = contactTouched && contact.trim() ? contactCheck.error : null;
 
   // Имя нужно живое, а не «ы» и не набор цифр: с ним менеджер обращается к
@@ -304,7 +322,7 @@ export function OrderForm({ onOrdered }: Props) {
   const submitHint = !nameOk
     ? 'Укажите имя'
     : !contactCheck.ok
-      ? 'Укажите телефон или ник в Telegram'
+      ? !method ? 'Выберите способ связи' : method === 'telegram' ? 'Укажите ник Telegram' : 'Укажите номер телефона'
       : needsPsAccount && hasAccount === null
         ? 'Выберите: есть аккаунт или нужен новый'
         : needsPsAccount && hasAccount && !psEmail.trim()
@@ -383,6 +401,7 @@ export function OrderForm({ onOrdered }: Props) {
         // даже если что-то пойдёт не так на стороне сервера.
         comment:
           [
+            method ? `Способ связи: ${CONTACT_LABELS[method]}` : '',
             // Данные для Xbox — в комментарий: поля ps_email у заказа одно,
             // и менеджер должен видеть, к какому аккаунту что относится.
             xboxOwn ? `Xbox Game Pass: на аккаунт Microsoft ${msEmail.trim()}` : '',
@@ -492,7 +511,7 @@ export function OrderForm({ onOrdered }: Props) {
       .map((i) => `${i.title}${i.edition_name ? ` (${i.edition_name})` : ''} × ${i.qty}`)
       .join('\n');
     const tgLink = getManagerLink(
-      `Заказ:\n${orderSummary}\n\nИмя: ${name}\nКонтакт: ${contact}${comment ? `\nКомментарий: ${comment}` : ''}`
+      `Заказ:\n${orderSummary}\n\nИмя: ${name}\nСпособ связи: ${method ? CONTACT_LABELS[method] : 'Не выбран'}\nКонтакт: ${contactCheck.normalized || contact}${comment ? `\nКомментарий: ${comment}` : ''}`
     );
 
     return (
@@ -550,44 +569,46 @@ export function OrderForm({ onOrdered }: Props) {
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="of-contact"
-              className="mb-1.5 block text-sm font-medium text-text-secondary"
-            >
-              Telegram или телефон <span className="text-accent">*</span>
-            </label>
-            <input
-              id="of-contact"
-              type="text"
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              onBlur={() => setContactTouched(true)}
-              required
-              placeholder="@username или +375XXXXXXXXX"
-              aria-invalid={!!contactError}
-              aria-describedby="of-contact-hint"
-              className={clsx(
-                inputBase,
-                contactError
-                  ? 'border-red-400/60 focus:border-red-400'
-                  : 'border-border focus:border-accent/50'
-              )}
-            />
-            <p id="of-contact-hint" className="mt-1 text-xs" aria-live="polite">
-              {contactError ? (
-                <span className="text-red-400">{contactError}</span>
-              ) : contactCheck.ok ? (
-                <span className="text-accent">
-                  {contactCheck.kind === 'phone' ? 'Телефон' : 'Telegram'}: {contactCheck.normalized}
-                </span>
-              ) : (
-                <span className="text-text-secondary">
-                  Телефон с кодом страны или ник в Telegram — по нему менеджер напишет вам
-                </span>
-              )}
-            </p>
-          </div>
+          <fieldset className="space-y-2.5">
+            <legend className="mb-1.5 block text-sm font-medium text-text-secondary">Удобный способ связи <span className="text-accent">*</span></legend>
+            <div className="grid grid-cols-2 gap-2">
+              {([{id:'phone',label:'Звонок по телефону'},{id:'messenger',label:'Мессенджер'}] as const).map(option => (
+                <button key={option.id} type="button" aria-pressed={channel === option.id} onClick={() => chooseContact(option.id)}
+                  className={clsx('min-h-[44px] rounded-lg border px-2 py-2 text-sm font-medium transition-colors',channel === option.id ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg-card text-text-secondary')}>
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {channel === 'messenger' && (
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Выберите мессенджер">
+                {([{id:'telegram',label:'Telegram'},{id:'viber',label:'Viber'}] as const).map(option => (
+                  <button key={option.id} type="button" aria-pressed={messenger === option.id} onClick={() => chooseMessenger(option.id)}
+                    className={clsx('min-h-[44px] rounded-lg border px-2 py-2 text-sm font-medium transition-colors',messenger === option.id ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg-card text-text-secondary')}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {method && (
+              <div>
+                <label htmlFor="of-contact" className="mb-1.5 block text-sm font-medium text-text-secondary">
+                  {method === 'telegram' ? 'Ник в Telegram' : method === 'viber' ? 'Номер телефона в Viber' : 'Номер телефона'} <span className="text-accent">*</span>
+                </label>
+                <input id="of-contact" type={method === 'telegram' ? 'text' : 'tel'}
+                  autoComplete={method === 'telegram' ? 'off' : 'tel'}
+                  autoCapitalize="none" value={contact} onChange={e => setContact(e.target.value)}
+                  onBlur={() => setContactTouched(true)} required
+                  placeholder={method === 'telegram' ? '@username' : '+375XXXXXXXXX'}
+                  aria-invalid={!!contactError} aria-describedby="of-contact-hint"
+                  className={clsx(inputBase,contactError ? 'border-red-400/60 focus:border-red-400' : 'border-border focus:border-accent/50')} />
+                <p id="of-contact-hint" className="mt-1 text-xs" aria-live="polite">
+                  {contactError ? <span className="text-red-400">{contactError}</span> :
+                    contactCheck.ok ? <span className="text-accent">{CONTACT_LABELS[method]}: {contactCheck.normalized}</span> :
+                    <span className="text-text-secondary">{method === 'telegram' ? 'Менеджер напишет вам в Telegram. Можно указать ссылку на профиль.' : method === 'viber' ? 'Укажите номер, на который зарегистрирован Viber.' : 'Менеджер позвонит вам по этому номеру.'}</span>}
+                </p>
+              </div>
+            )}
+          </fieldset>
         </div>
 
         {/* Аккаунт PlayStation */}
