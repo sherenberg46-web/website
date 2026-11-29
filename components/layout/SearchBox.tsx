@@ -17,6 +17,7 @@ export function SearchBox() {
     results,
     loading,
     error,
+    blocked,
     recent,
     mounted,
     setOpen,
@@ -136,6 +137,8 @@ export function SearchBox() {
                 </div>
               ))}
             </div>
+          ) : blocked ? (
+            <p className="px-4 py-4 text-sm text-text-secondary">Продажа игр для Турции временно приостановлена. Выберите Украину в шапке сайта для поиска игр.</p>
           ) : error ? (
             <div className="flex items-center justify-between gap-3 px-4 py-3">
               <span className="text-sm text-text-secondary">Не удалось выполнить поиск</span>

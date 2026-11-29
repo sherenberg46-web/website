@@ -57,16 +57,12 @@ export default async function PreordersPage({ searchParams }: Props) {
     offset,
   };
 
-  const [productsRaw, total, genres] = await Promise.all([
+  const [products, total, genres] = await Promise.all([
     getProducts(filters).catch(() => []),
     getProductCount({ ...filters, sort: undefined, limit: undefined, offset: undefined }),
     getProductGenres(),
   ]);
 
-  // Бэкенд сортирует предзаказы по дате — цену сортируем здесь
-  const products = [...productsRaw];
-  if (searchParams.sort === 'price_asc') products.sort((a, b) => (a.price_byn ?? 0) - (b.price_byn ?? 0));
-  if (searchParams.sort === 'price_desc') products.sort((a, b) => (b.price_byn ?? 0) - (a.price_byn ?? 0));
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

@@ -39,6 +39,7 @@ export function useLiveSearch() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   // Недавние запросы читаются только на клиенте — иначе рассинхрон гидратации.
   const [mounted, setMounted] = useState(false);
@@ -62,8 +63,16 @@ export function useLiveSearch() {
     setQ('');
     setResults([]);
     setError(false);
+    setBlocked(false);
+    setLoading(false);
     if (timerRef.current) clearTimeout(timerRef.current);
     abortRef.current?.abort();
+    reqIdRef.current++;
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      abortRef.current?.abort();
+      reqIdRef.current++;
+    };
   }, [pathname]);
 
   const doSearch = useCallback(async (query: string) => {
@@ -77,17 +86,28 @@ export function useLiveSearch() {
 
     setLoading(true);
     setError(false);
+    setBlocked(false);
+    setResults([]);
     try {
+      const region = getClientRegion();
+      if (region === 'TR') {
+        setBlocked(true);
+        setOpen(true);
+        return;
+      }
       // Регион обязателен — иначе в выдаче дубли из TR-каталога.
       const params = new URLSearchParams({
         search: query,
         limit: String(LIMIT),
-        region: getClientRegion(),
+        region,
+        product_type: 'game',
       });
       const res = await fetch(`${API_BASE}/products?${params}`, { signal: ctl.signal });
-      if (id !== reqIdRef.current) return; // пришёл ответ на устаревший запрос
-      const data: Product[] = res.ok ? await res.json() : [];
-      setResults(Array.isArray(data) ? data : []);
+      if (!res.ok) throw new Error('Search request failed');
+      const data: unknown = await res.json();
+      if (id !== reqIdRef.current || ctl.signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error('Invalid search response');
+      setResults(data as Product[]);
       setOpen(true);
     } catch (e: unknown) {
       // Отмену не считаем ошибкой — просто вышли из гонки.
@@ -103,10 +123,12 @@ export function useLiveSearch() {
   function handleChange(val: string) {
     setQ(val);
     setError(false);
+    setBlocked(false);
+    setResults([]);
     if (timerRef.current) clearTimeout(timerRef.current);
+    abortRef.current?.abort();
+    reqIdRef.current++;
     if (val.trim().length < MIN_CHARS) {
-      abortRef.current?.abort();
-      reqIdRef.current++; // инвалидируем любой ответ в полёте
       setResults([]);
       setOpen(false);
       setLoading(false);
@@ -139,7 +161,7 @@ export function useLiveSearch() {
   }
 
   function retry() {
-    const value = lastQueryRef.current || q.trim();
+    const value = q.trim();
     if (value.length < MIN_CHARS) return;
     void doSearch(value);
   }
@@ -157,6 +179,7 @@ export function useLiveSearch() {
     open,
     loading,
     error,
+    blocked,
     recent,
     mounted,
     setOpen,

@@ -25,6 +25,7 @@ export function SearchOverlay({ open, onClose }: Props) {
     results,
     loading,
     error,
+    blocked,
     recent,
     mounted,
     handleChange,
@@ -163,7 +164,9 @@ export function SearchOverlay({ open, onClose }: Props) {
               Введите название игры — минимум 2 символа
             </p>
           )
-        ) : error ? (
+        ) : blocked ? (
+            <p className="px-4 py-4 text-sm text-text-secondary">Продажа игр для Турции временно приостановлена. Выберите Украину в шапке сайта для поиска игр.</p>
+          ) : error ? (
           <div className="px-4 py-6">
             <p className="text-sm text-text-primary">Не удалось выполнить поиск</p>
             <button
