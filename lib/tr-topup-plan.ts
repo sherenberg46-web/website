@@ -58,5 +58,5 @@ export function cheapestTrPlan(cards: TrCard[], priceTry: number | null): TrPlan
     const old=lines.get(n.card.id);
     lines.set(n.card.id,{card:n.card,qty:(old?.qty??0)+n.qty});
   }
-  return {lines:[...lines.values()].sort((a,b)=>b.card.tl-a.card.tl),tl:best,byn:dp[best]!.cost/100};
+  return {lines:Array.from(lines.values()).sort((a,b)=>b.card.tl-a.card.tl),tl:best,byn:dp[best]!.cost/100};
 }
