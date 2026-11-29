@@ -32,7 +32,7 @@ function isIN(t: string) {
   return t.includes('рупи');
 }
 
-export default async function TopupPage() {
+export default async function TopupPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
   const all = await getProducts({ product_type: 'topup', limit: 100 }).catch(() => []);
   const byPrice = (a: { price_byn: number | null }, b: { price_byn: number | null }) =>
     (a.price_byn ?? 0) - (b.price_byn ?? 0);
@@ -109,7 +109,7 @@ export default async function TopupPage() {
         </ScrollReveal>
 
         <ScrollReveal>
-          <TopupTabs sections={sections} />
+          <TopupTabs sections={sections} preferredRegion={searchParams.region === 'TR' ? 'TR' : undefined} />
         </ScrollReveal>
 
         <div className="mt-16 prose-dark">

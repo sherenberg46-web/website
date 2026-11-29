@@ -26,7 +26,7 @@ import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
 import { ProductGrid } from '@/components/products/ProductGrid';
-import { TrGamesBlocked } from '@/components/products/TrGamesBlocked';
+import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
 import { GameCover } from '@/components/products/GameCover';
@@ -150,7 +150,7 @@ export default async function GamePage({ params }: Props) {
   // недоступна и по прямой ссылке (поисковик, пересланный URL), даже если у
   // посетителя выбран украинский регион.
   const trGameBlocked =
-    product.region === 'TR' &&
+    (product.region === 'TR' || region === 'TR') &&
     (product.product_type === 'game' || product.product_type === 'dlc');
 
   // Похожие: тот же жанр, регион обязателен (иначе дубли), сортировка по рейтингу
@@ -364,7 +364,7 @@ export default async function GamePage({ params }: Props) {
                 покупатель не должен проматывать описание, чтобы увидеть цену.
                 TR-игры временно не продаём: вместо покупки — отбивка. */}
             {trGameBlocked ? (
-              <TrGamesBlocked />
+              <TrTopupNotice priceByn={product.region === 'TR' ? product.price_byn : product.price_byn_tr} priceTry={product.price_try} />
             ) : (
               <AddToCart product={product} editions={editions} region={region} />
             )}

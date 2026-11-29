@@ -7,7 +7,7 @@ import { CatalogFilters } from '@/components/products/CatalogFilters';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { CatalogPagination } from '@/components/products/CatalogPagination';
 import { DataError } from '@/components/ui/DataError';
-import { TrGamesBlocked } from '@/components/products/TrGamesBlocked';
+import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { gamePath, isPlatformSegment } from '@/lib/product-url';
 import type { ProductFilters } from '@/lib/types';
 
@@ -155,12 +155,11 @@ export default async function PlatformPage({ params, searchParams }: Props) {
     <div className="max-w-7xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Игры {conf.label}</h1>
       <p className="text-text-secondary text-sm max-w-2xl mb-6">{conf.intro}</p>
-      {getRegion() === 'TR' && params.platform === 'ps' ? <TrGamesBlocked /> : <>
       <FiltersSection platform={params.platform} />
       <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-64 bg-bg-card rounded-xl" /></div>}>
         <PlatformCatalog platform={params.platform} searchParams={searchParams} />
       </Suspense>
-      </>}
+      {getRegion() === 'TR' && params.platform === 'ps' && <TrTopupNotice />}
     </div>
   );
 }

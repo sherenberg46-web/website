@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { getProducts } from '@/lib/api';
+import { getRegion } from '@/lib/region-server';
+import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { DataError } from '@/components/ui/DataError';
@@ -15,7 +17,8 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function NewPage() {
-  const products = await getProducts({ task_type: 'new_games', limit: 40 }).catch(() => null);
+  const region = getRegion();
+  const products = await getProducts(region === 'TR' ? { section: 'new', region, limit: 40 } : { task_type: 'new_games', limit: 40 }).catch(() => null);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -35,6 +38,7 @@ export default async function NewPage() {
       ) : (
         <ProductGrid products={products} priority />
       )}
+      {region === 'TR' && <TrTopupNotice />}
     </div>
   );
 }

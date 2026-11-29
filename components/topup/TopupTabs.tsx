@@ -18,17 +18,18 @@ export interface TopupSection {
 
 interface Props {
   sections: TopupSection[];
+  preferredRegion?: BadgeRegion;
 }
 
 /** Вкладки по регионам пополнения: UA / TR / PL / IN. */
-export function TopupTabs({ sections }: Props) {
+export function TopupTabs({ sections, preferredRegion }: Props) {
   const nonEmpty = sections.filter((s) => s.products.length > 0);
-  const [active, setActive] = useState<BadgeRegion>(nonEmpty[0]?.code ?? 'UA');
+  const [active, setActive] = useState<BadgeRegion>(nonEmpty.some(s => s.code === preferredRegion) ? preferredRegion! : nonEmpty[0]?.code ?? 'UA');
   const reduceMotion = useReducedMotion();
 
   // Если в шапке выбрана Турция — открываем вкладку TR (после гидрации, чтобы не было рассинхрона)
   useEffect(() => {
-    const r = getClientRegion();
+    const r = preferredRegion ?? getClientRegion();
     if (r === 'TR' && nonEmpty.some((s) => s.code === 'TR')) setActive('TR');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -4,7 +4,7 @@ import { getCategories, getProductGenres, getProducts, getProductCount } from '@
 import { getRegion } from '@/lib/region-server';
 import { CatalogFilters } from '@/components/products/CatalogFilters';
 import { ProductGrid } from '@/components/products/ProductGrid';
-import { TrGamesBlocked } from '@/components/products/TrGamesBlocked';
+import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { CatalogPagination } from '@/components/products/CatalogPagination';
 import { DataError } from '@/components/ui/DataError';
 import type { ProductFilters } from '@/lib/types';
@@ -131,17 +131,6 @@ async function FiltersSection() {
 }
 
 export default async function GamesPage({ searchParams }: Props) {
-  // TR: игры из турецкого каталога временно не продаём — отбивка вместо
-  // выдачи, иначе из каталога/поиска можно было положить TR-игру в корзину.
-  // Подписки и пополнение это не касается: они на своих страницах.
-  if (getRegion() === 'TR') {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold tracking-tight mb-6">Каталог игр</h1>
-        <TrGamesBlocked />
-      </div>
-    );
-  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
@@ -150,6 +139,7 @@ export default async function GamesPage({ searchParams }: Props) {
       <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-64 bg-bg-card rounded-xl" /></div>}>
         <CatalogContent searchParams={searchParams} />
       </Suspense>
+      {getRegion() === 'TR' && <TrTopupNotice />}
     </div>
   );
 }

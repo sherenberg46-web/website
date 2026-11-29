@@ -39,7 +39,6 @@ export function useLiveSearch() {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [blocked, setBlocked] = useState(false);
 
   // Недавние запросы читаются только на клиенте — иначе рассинхрон гидратации.
   const [mounted, setMounted] = useState(false);
@@ -63,7 +62,6 @@ export function useLiveSearch() {
     setQ('');
     setResults([]);
     setError(false);
-    setBlocked(false);
     setLoading(false);
     if (timerRef.current) clearTimeout(timerRef.current);
     abortRef.current?.abort();
@@ -86,15 +84,9 @@ export function useLiveSearch() {
 
     setLoading(true);
     setError(false);
-    setBlocked(false);
     setResults([]);
     try {
       const region = getClientRegion();
-      if (region === 'TR') {
-        setBlocked(true);
-        setOpen(true);
-        return;
-      }
       // Регион обязателен — иначе в выдаче дубли из TR-каталога.
       const params = new URLSearchParams({
         search: query,
@@ -123,7 +115,6 @@ export function useLiveSearch() {
   function handleChange(val: string) {
     setQ(val);
     setError(false);
-    setBlocked(false);
     setResults([]);
     if (timerRef.current) clearTimeout(timerRef.current);
     abortRef.current?.abort();
@@ -179,7 +170,6 @@ export function useLiveSearch() {
     open,
     loading,
     error,
-    blocked,
     recent,
     mounted,
     setOpen,
@@ -210,7 +200,7 @@ export function ResultRow({ p, onNavigate }: { p: Product; onNavigate: () => voi
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-text-primary">{p.title}</p>
         <p className="text-xs text-text-secondary">
-          {formatPrice(p.price_byn)}
+          {formatPrice(p.price_byn)}{p.region === 'TR' && (p.product_type === 'game' || p.product_type === 'dlc') ? ' · через пополнение PSN' : ''}
           {p.discount_pct > 0 && (
             <span className="ml-1.5 text-accent">-{Math.round(p.discount_pct)}%</span>
           )}

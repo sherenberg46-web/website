@@ -13,7 +13,7 @@ import { HowToBuy } from '@/components/home/HowToBuy';
 import { FAQ } from '@/components/home/FAQ';
 import { CategoryTiles } from '@/components/home/CategoryTiles';
 import { MobilePlusChooser } from '@/components/home/MobilePlusChooser';
-import { TrGamesBlocked } from '@/components/products/TrGamesBlocked';
+import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 
 // Регион берётся из cookie → страница рендерится динамически,
 // данные при этом кэшируются на уровне fetch (revalidate в lib/api).
@@ -39,15 +39,13 @@ export default async function HomePage() {
     await Promise.allSettled([
       getBanners(),
       // new_games всегда отдаёт UA-каталог (несёт цены обоих регионов) — как в Mini App
-      isTR ? Promise.resolve(empty) : getProducts({ task_type: 'new_games', limit: 12 }),
-      isTR ? Promise.resolve(empty) : getProducts({ task_type: 'preorders', region, limit: 12 }),
-      isTR ? Promise.resolve(empty) : getProducts({ section: 'top15', region, limit: 10 }),
+      getProducts(isTR ? { section: 'new', region, limit: 12 } : { task_type: 'new_games', limit: 12 }),
+      getProducts({ task_type: 'preorders', region, limit: 12 }),
+      getProducts({ section: 'top15', region, limit: 10 }),
       // Полка «Скидки» — от дорогих: иначе сортировка по размеру скидки
       // выцарапывала наверх игры по 10 BYN с −90 %.
-      isTR
-        ? Promise.resolve(empty)
-        : getProducts({ task_type: 'sales', sort: 'price_desc', region, limit: 12 }),
-      isTR ? Promise.resolve(empty) : getPopularProducts(20, region),
+      getProducts({ task_type: 'sales', sort: 'price_desc', region, limit: 12 }),
+      getPopularProducts(20, region),
     ]);
 
   const banners = val<Banner[]>(bannersR, []);
@@ -127,8 +125,6 @@ export default async function HomePage() {
           должен увидеть, что можно купить сейчас, не проматывая пол-экрана
           инфоблоков. */}
       <div className="max-w-7xl mx-auto px-4 space-y-10 py-8">
-        {/* TR: игры из турецкого каталога временно недоступны — как в Mini App */}
-        {isTR && <TrGamesBlocked />}
 
         {newGames.length > 0 && (
           <ProductCarousel title="Новинки" products={newGames} viewAllHref="/new" accentTitle />
@@ -167,6 +163,7 @@ export default async function HomePage() {
         )}
 
         <RecentlyViewed />
+        {isTR && <TrTopupNotice />}
       </div>
 
       {/* Преимущества — компактной строкой уже после первых товаров */}
