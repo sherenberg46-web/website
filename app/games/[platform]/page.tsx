@@ -32,6 +32,10 @@ const PLATFORMS: Record<string, { label: string; apiPlatform: string; intro: str
       'Цифровые игры для PlayStation 4 и PlayStation 5 с активацией на ваш аккаунт. ' +
       'Цены в BYN, оплата удобным способом, доставка кода после оплаты.',
   },
+  ps4: {
+    label: 'PS4', apiPlatform: 'PS4',
+    intro: 'Цифровые игры для PlayStation 4 в Беларуси: классика PS4, совместимые издания PS4/PS5, скидки и цены в BYN. Проверьте совместимость перед покупкой.',
+  },
   ps5: {
     label: 'PS5', apiPlatform: 'PS5',
     intro: 'Цифровые игры для PlayStation 5 в Беларуси. Выберите игры и издания для PS5, включая совместимые версии PS4/PS5. В каталоге — актуальные цены в BYN, скидки и новинки.',
@@ -148,7 +152,7 @@ export default async function PlatformPage({ params, searchParams }: Props) {
   // числовой сегмент считаем legacy-id и постоянным редиректом (308) уводим
   // на новый адрес /games/{platform}/{id}. Весь текущий каталог —
   // PlayStation, поэтому платформа 'ps'. Прочие неизвестные сегменты — 404.
-  if (params.platform !== 'ps5' && !isPlatformSegment(params.platform)) {
+  if (!['ps4','ps5'].includes(params.platform) && !isPlatformSegment(params.platform)) {
     if (/^\d+$/.test(params.platform)) {
       permanentRedirect(gamePath(Number(params.platform), 'PS'));
     }
@@ -161,13 +165,14 @@ export default async function PlatformPage({ params, searchParams }: Props) {
     <div className="max-w-7xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Игры {conf.label}</h1>
       <p className="text-text-secondary text-sm max-w-2xl mb-6">{conf.intro}</p>
-      {params.platform === 'ps5' && <Link href="/games/ps" className="inline-block text-sm text-accent hover:underline mb-4">← Все игры PlayStation</Link>}
+      {['ps4','ps5'].includes(params.platform) && <Link href="/games/ps" className="inline-block text-sm text-accent hover:underline mb-4">← Все игры PlayStation</Link>}
       <FiltersSection platform={params.platform} />
       <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-64 bg-bg-card rounded-xl" /></div>}>
         <PlatformCatalog platform={params.platform} searchParams={searchParams} />
       </Suspense>
       {params.platform === 'ps5' && <section className="mt-10 prose-dark"><h2>Как выбрать игру для PS5</h2><p>Проверьте платформу и состав издания в карточке игры. Некоторые игры доступны одновременно на PS4 и PS5, а дополнения требуют базовую игру. Для турецкого аккаунта используйте <Link href="/topup/turkey">коды пополнения PSN в лирах</Link>. Если нужна другая платформа, откройте <Link href="/games/ps">полный каталог PlayStation</Link>.</p></section>}
-      {getRegion() === 'TR' && (params.platform === 'ps' || params.platform === 'ps5') && <TrTopupNotice />}
+      {params.platform === 'ps4' && <section className="mt-10 prose-dark"><h2>Как выбрать игру для PS4</h2><p>В этом разделе собраны игры с версией для PlayStation 4. Проверяйте платформу и состав издания: игра только для PS5 не запустится на PS4. Если переходите на новую консоль, смотрите <Link href="/games/ps5">каталог PS5</Link> и условия обновления конкретного издания. Для сетевой игры в большинстве платных игр нужна <Link href="/subscriptions/ps-plus">подписка PS Plus</Link>.</p></section>}
+      {getRegion() === 'TR' && ['ps','ps4','ps5'].includes(params.platform) && <TrTopupNotice />}
     </div>
   );
 }

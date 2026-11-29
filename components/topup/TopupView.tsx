@@ -6,6 +6,7 @@ import { TOPUP_FAQ, topupFaqJsonLd } from '@/lib/topup-faq';
 import { TopupTabs, type TopupSection } from '@/components/topup/TopupTabs';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { DataError } from '@/components/ui/DataError';
+import { TOPUP_LANDINGS, type TopupLandingSlug } from '@/lib/topup-landing';
 
 // Регионы различаем по валюте в названии (в базе у всех топапов region=UA).
 // Русские названия — основной каталог; английские дубли (PSN Poland 50 PLN) не включаем.
@@ -22,7 +23,8 @@ function isIN(t: string) {
   return t.includes('рупи');
 }
 
-export async function TopupView({ searchParams, turkey = false }: { searchParams: Record<string, string | string[] | undefined>; turkey?: boolean }) {
+export async function TopupView({ searchParams, landing }: { searchParams: Record<string, string | string[] | undefined>; landing?: TopupLandingSlug }) {
+  const local = landing ? TOPUP_LANDINGS[landing] : undefined;
   const result = await getProducts({ product_type: 'topup', limit: 100 }).then(products => Array.isArray(products) ? products : null).catch(() => null);
   const all = result ?? [];
   const byPrice = (a: { price_byn: number | null }, b: { price_byn: number | null }) =>
@@ -69,7 +71,7 @@ export async function TopupView({ searchParams, turkey = false }: { searchParams
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Главная', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: 'Пополнение кошелька', item: `${siteUrl}/topup` },
-      ...(turkey ? [{ '@type': 'ListItem', position: 3, name: 'Турция', item: `${siteUrl}/topup/turkey` }] : []),
+      ...(local ? [{ '@type': 'ListItem', position: 3, name: local.country, item: `${siteUrl}/topup/${landing}` }] : []),
     ],
   };
 
@@ -91,19 +93,19 @@ export async function TopupView({ searchParams, turkey = false }: { searchParams
               Кошелёк PSN
             </p>
             <h1 className="text-2xl md:text-5xl font-bold tracking-tight mb-2 md:mb-4">
-              {turkey ? 'Пополнение PSN Турция в Беларуси' : 'Пополнение кошелька PSN в Беларуси'}
+              {local ? `Пополнение PSN — ${local.country} в Беларуси` : 'Пополнение кошелька PSN в Беларуси'}
             </h1>
             <p className="text-text-secondary max-w-xl mx-auto">
-              {turkey ? 'Коды пополнения турецкого PlayStation Store в лирах (TRY). Выберите номинал для своего аккаунта, оплатите в BYN и активируйте код в PS Store.' : 'Деньги на кошелёк PlayStation Store — и покупайте что угодно сами, по региональным ценам. Оплата в белорусских рублях, код приходит в Telegram.'}
+              {local ? `Коды пополнения ${local.account} PlayStation Store в ${local.currency} (${local.iso}). Выберите номинал для своего аккаунта и оплатите в BYN.` : 'Деньги на кошелёк PlayStation Store — и покупайте что угодно сами, по региональным ценам. Оплата в белорусских рублях, код приходит в Telegram.'}
             </p>
           </div>
         </ScrollReveal>
 
         <ScrollReveal>
-          {result === null ? <DataError title="Не удалось загрузить карты пополнения" message="Каталог временно не ответил. Обновите страницу и попробуйте снова." /> : <TopupTabs sections={turkey ? sections.filter(s=>s.code==='TR') : sections} preferredRegion={turkey || searchParams.region === 'TR' ? 'TR' : undefined} />}
+          {result === null ? <DataError title="Не удалось загрузить карты пополнения" message="Каталог временно не ответил. Обновите страницу и попробуйте снова." /> : <TopupTabs sections={local ? sections.filter(s=>s.code===local.code) : sections} preferredRegion={local?.code ?? (searchParams.region === 'TR' ? 'TR' : undefined)} />}
         </ScrollReveal>
 
-        {turkey && <section className="mt-8 prose-dark"><h2>Как пополнить турецкий аккаунт PSN</h2><p>Выберите номинал в лирах. Перед покупкой убедитесь, что страна аккаунта — Турция. После активации кода средства поступят в кошелёк этого аккаунта. Суммы можно складывать, если для игры нужен больший номинал.</p><p><Link href="/topup">Все регионы пополнения PSN</Link> · <Link href="/games/ps5">Игры PS5</Link></p></section>}
+        {local && <section className="mt-8 prose-dark"><h2>Пополнение кошелька {local.account} аккаунта PSN</h2><p>{local.tip}</p><p><Link href="/topup">Все регионы пополнения PSN</Link> · <Link href="/games/ps5">Игры PS5</Link></p></section>}
         <div className="mt-16 prose-dark">
           <h2>Зачем пополнять кошелёк</h2>
           <p>
