@@ -1,11 +1,11 @@
 {
   "$schema": "https://railway.app/railway.schema.json",
   "build": {
-    "builder": "NIXPACKS",
-    "buildCommand": "npm install && node scripts/optimize-topup-images.cjs && npm run build"
+    "builder": "RAILPACK",
+    "buildCommand": "npm ci --no-audit --no-fund && node scripts/optimize-topup-images.cjs && npm run build"
   },
   "deploy": {
-    "startCommand": "npm start",
+    "startCommand": "node --version && npm start",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 5,
     "healthcheckPath": "/",
