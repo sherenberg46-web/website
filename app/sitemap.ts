@@ -78,11 +78,12 @@ export async function generateSitemaps() {
   return Array.from({ length: chunks }, (_, id) => ({ id }));
 }
 
-export default async function sitemap({ id }: { id: number }): Promise<MetadataRoute.Sitemap> {
+export default async function sitemap({ id }: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
+  const chunkIndex = Number(await id);
   const siteUrl = getSiteUrl();
 
   // A temporary API failure must not masquerade as a valid empty sitemap.
-  const entries = await getSitemapEntries(CHUNK, id * CHUNK);
+  const entries = await getSitemapEntries(CHUNK, chunkIndex * CHUNK);
   const productPages: MetadataRoute.Sitemap = entries.map((e) => ({
     // Облегчённый эндпоинт отдаёт только id и дату правки, без платформы.
     // Весь каталог сейчас PlayStation, поэтому сегмент 'ps' (по умолчанию
@@ -97,7 +98,7 @@ export default async function sitemap({ id }: { id: number }): Promise<MetadataR
   }));
 
   // Разделы кладём только в первую часть, иначе они продублируются во всех.
-  if (id !== 0) return productPages;
+  if (chunkIndex !== 0) return productPages;
 
   const staticPages: MetadataRoute.Sitemap = STATIC_PAGES.map((p) => ({
     url: `${siteUrl}${p.path}`,

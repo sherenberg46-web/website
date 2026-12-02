@@ -7,11 +7,12 @@ import Link from 'next/link';
 
 export const revalidate = 300;
 
-interface Props { params: { slug: string } }
+interface Props { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
   try {
-    const col = await getCollectionBySlug(params.slug);
+    const col = await getCollectionBySlug(slug);
     return { title: col.title, description: col.description ?? undefined };
   } catch {
     return { title: 'Подборка' };
@@ -24,13 +25,14 @@ const TITLE_OVERRIDES: Record<string, string> = {
 };
 
 export default async function CollectionPage({ params }: Props) {
+  const { slug } = await params;
   let collection;
   try {
-    collection = await getCollectionBySlug(params.slug);
+    collection = await getCollectionBySlug(slug);
   } catch {
     notFound();
   }
-  const title = TITLE_OVERRIDES[params.slug] ?? collection.title;
+  const title = TITLE_OVERRIDES[slug] ?? collection.title;
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

@@ -12,8 +12,8 @@ import type { ProductFilters } from '@/lib/types';
 
 const PAGE_SIZE = 20;
 
-export function generateMetadata({ searchParams }: Props): Metadata {
-  const {page,canonical,noindex} = catalogIndexing('/games',searchParams,PAGE_SIZE);
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const {page,canonical,noindex} = catalogIndexing('/games',await searchParams,PAGE_SIZE);
   return {
     title: page>1 ? `Игры PS4 и PS5 — страница ${page}` : 'Купить игры PS4 и PS5 в Беларуси — каталог',
     description: 'Каталог цифровых игр PlayStation 4 и 5: новинки, скидки и предзаказы. Выберите игру по жанру и цене в BYN, оплатите удобным способом.',
@@ -25,12 +25,12 @@ export function generateMetadata({ searchParams }: Props): Metadata {
 export const dynamic = 'force-dynamic';
 
 interface Props {
-  searchParams: Record<string, string | undefined>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }
 
-async function CatalogContent({ searchParams }: Props) {
+async function CatalogContent({ searchParams: query }: Props) {
+  const [region, searchParams] = await Promise.all([getRegion(), query]);
   const offset = Number(searchParams.offset ?? 0);
-  const region = getRegion();
   const filters: ProductFilters = {
     category_id: searchParams.category_id ? Number(searchParams.category_id) : undefined,
     search: searchParams.search || undefined,
@@ -98,7 +98,7 @@ export default async function GamesPage({ searchParams }: Props) {
       <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-64 bg-bg-card rounded-xl" /></div>}>
         <CatalogContent searchParams={searchParams} />
       </Suspense>
-      {getRegion() === 'TR' && <TrTopupNotice />}
+      {(await getRegion()) === 'TR' && <TrTopupNotice />}
     </div>
   );
 }

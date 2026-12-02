@@ -9,6 +9,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/topup/india' },
 };
 
-export default function RegionalTopupPage({searchParams}: {searchParams:Record<string,string|string[]|undefined>}) {
-  return <TopupView searchParams={searchParams} landing="india" />;
+export default async function RegionalTopupPage({ searchParams }: PageProps<'/topup/india'>) {
+  return <TopupView searchParams={await searchParams} landing="india" />;
 }

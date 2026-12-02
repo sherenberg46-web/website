@@ -11,8 +11,8 @@ import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import Link from 'next/link';
 
-export function generateMetadata({searchParams}: Props): Metadata {
-  const {page,canonical,noindex}=catalogIndexing('/sale',searchParams,PAGE_SIZE);
+export async function generateMetadata({searchParams}: Props): Promise<Metadata> {
+  const {page,canonical,noindex}=catalogIndexing('/sale',await searchParams,PAGE_SIZE);
   return {
     title: 'Скидки на игры PS4 и PS5 в Беларуси' + (page>1 ? ' — страница '+page : ''),
     description: 'Распродажа цифровых игр PlayStation 4 и 5. Смотрите актуальные скидки и цены в BYN, выбирайте игры по платформе и жанру.',
@@ -32,11 +32,11 @@ const SALE_SORT = [
 ];
 
 interface Props {
-  searchParams: Record<string, string | undefined>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }
 
-export default async function SalePage({ searchParams }: Props) {
-  const region = getRegion();
+export default async function SalePage({ searchParams: query }: Props) {
+  const [region, searchParams] = await Promise.all([getRegion(), query]);
 
 
   const offset = Number(searchParams.offset ?? 0);

@@ -10,8 +10,9 @@ export function generateStaticParams() {
   return guides.map((g) => ({ slug: g.slug }));
 }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const g = guides.find((x) => x.slug === params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const g = guides.find((x) => x.slug === slug);
   if (!g) return {};
   const override = guideMetadataOverrides[g.slug];
   const title = override?.title ?? g.metaTitle;
@@ -24,8 +25,9 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function GuidePage({ params }: { params: { slug: string } }) {
-  const g = guides.find((x) => x.slug === params.slug);
+export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const g = guides.find((x) => x.slug === slug);
   if (!g) notFound();
   const published = guidePublished[g.slug];
   const siteUrl = getSiteUrl();

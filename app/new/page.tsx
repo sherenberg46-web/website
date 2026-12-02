@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function NewPage() {
-  const region = getRegion();
+  const region = await getRegion();
   const products = await getProducts(region === 'TR' ? { section: 'new', region, limit: 40 } : { task_type: 'new_games', limit: 40 }).catch(() => null);
 
   return (

@@ -5,18 +5,23 @@
 <!-- redeploy: 2026-08-17 — GitHub webhook delivery was disrupted during a platform incident;
      this commit forces a fresh push so Railway picks it up. -->
 
-**Стек:** Next.js 14 · TypeScript · Tailwind CSS · Framer Motion · Zustand
+**Стек:** Next.js 16 · React 19 · TypeScript · Tailwind CSS · Framer Motion · Zustand
 
 ---
 
 ## Быстрый старт
 
+Next.js 16 требует Node.js 20.9 или новее. Используйте поддерживаемый LTS-релиз Node.js.
+
 ```bash
-npm install
+npm ci
 cp .env.local.example .env.local
 # отредактируйте .env.local
 npm run dev
 ```
+
+Проверки: `npm run typecheck`, `npm run lint`, `npm audit`, `npm run build`.
+Для проверок без обращения к рабочему API задайте `NEXT_PUBLIC_API_URL` локального тестового сервера перед сборкой и запуском.
 
 ---
 

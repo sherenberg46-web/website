@@ -7,11 +7,12 @@ import Link from 'next/link';
 
 export const revalidate = 120;
 
-interface Props { params: { path: string } }
+interface Props { params: Promise<{ path: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { path } = await params;
   try {
-    const sc = await getSaleCollectionByPath(params.path);
+    const sc = await getSaleCollectionByPath(path);
     return { title: sc.title, description: sc.description ?? undefined };
   } catch {
     return { title: 'Распродажа' };
@@ -19,9 +20,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function SaleCollectionPage({ params }: Props) {
+  const { path } = await params;
   let sc;
   try {
-    sc = await getSaleCollectionByPath(params.path);
+    sc = await getSaleCollectionByPath(path);
   } catch {
     notFound();
   }

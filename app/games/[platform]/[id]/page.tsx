@@ -15,7 +15,7 @@ import {
 } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
 import { getSiteUrl } from '@/lib/site-url';
-import { gamePath, platformSlug, isPlatformSegment } from '@/lib/product-url';
+import { gamePath, platformSlug, isPlatformSegment, parseGameRouteId } from '@/lib/product-url';
 import { AddToCart } from '@/components/products/AddToCart';
 import { GameDescription } from '@/components/products/GameDescription';
 import { KeyFacts } from '@/components/products/KeyFacts';
@@ -36,7 +36,7 @@ import { BackButton } from '@/components/ui/BackButton';
 export const dynamic = 'force-dynamic';
 
 interface Props {
-  params: { platform: string; id: string };
+  params: Promise<{ platform: string; id: string }>;
 }
 
 const PLATFORM_LABEL: Record<string, string> = {
@@ -45,15 +45,22 @@ const PLATFORM_LABEL: Record<string, string> = {
   steam: 'Steam',
 };
 
+function requireGameId({ platform, id }: Awaited<Props['params']>): number {
+  const gameId = parseGameRouteId(id);
+  if (!isPlatformSegment(platform) || gameId === null) notFound();
+  return gameId;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const id = requireGameId(await params);
   try {
-    const product = await getProductById(Number(params.id));
+    const product = await getProductById(id);
     const imageUrl = normalizeImageUrl(product.image_url);
     const title = product.title;
     // Заголовок и описание собираем коммерчески — см. lib/seo.ts. Раньше в
     // заголовке стояло голое название игры, а в описании — первые 160 знаков
     // сюжета из PS Store, где нет ни цены, ни того, что игру можно купить.
-    const topupOnly = isTopupOnlyGame(product, getRegion());
+    const topupOnly = isTopupOnlyGame(product, await getRegion());
     const seoTitle = topupOnly ? `${title} — PS Store Турция` : productSeoTitle(title, product.platform);
     const desc = topupOnly ? `${title} для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0,160) : productSeoDescription({
       title,
@@ -75,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // Платформу в адрес берём из самого товара, а не из сегмента адреса:
     // так canonical не зависит от того, по какому платформенному пути
     // карточку открыли.
-    const canonicalPath = gamePath(product.canonical_id ?? Number(params.id), product.platform);
+    const canonicalPath = gamePath(product.canonical_id ?? id, product.platform);
 
     return {
       title: seoTitle,
@@ -114,14 +121,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function GamePage({ params }: Props) {
-  // Платформа в адресе должна быть из известного списка. Прочее — 404,
-  // иначе один товар доступен под бесконечным числом платформенных путей.
-  if (!isPlatformSegment(params.platform)) notFound();
-
-  const id = Number(params.id);
-  if (!id || isNaN(id)) notFound();
-
-  const region = getRegion();
+  const id = requireGameId(await params);
+  const region = await getRegion();
 
   let product, editions, dlc;
   try {

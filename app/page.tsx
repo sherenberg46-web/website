@@ -52,7 +52,7 @@ function pickGta(products: Product[]) {
 }
 
 export default async function HomePage() {
-  const region = getRegion();
+  const region = await getRegion();
   const isTR = region === 'TR';
 
   const empty: Product[] = [];

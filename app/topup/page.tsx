@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 
-export default async function TopupPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
-  return <TopupView searchParams={searchParams} />;
+export default async function TopupPage({ searchParams }: PageProps<'/topup'>) {
+  return <TopupView searchParams={await searchParams} />;
 }

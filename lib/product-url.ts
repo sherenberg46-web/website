@@ -41,6 +41,12 @@ export function isPlatformSegment(value: string): value is PlatformSegment {
   return (PLATFORM_SEGMENTS as readonly string[]).includes(value);
 }
 
+export function parseGameRouteId(segment: string): number | null {
+  if (!/^\d+$/.test(segment)) return null;
+  const id = Number(segment);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 /**
  * Путь карточки игры: `/games/{platform}/{id}`.
  *

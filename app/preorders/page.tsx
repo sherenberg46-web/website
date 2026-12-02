@@ -10,8 +10,8 @@ import { ProductGrid } from '@/components/products/ProductGrid';
 import { TrTopupNotice } from '@/components/products/TrTopupNotice';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 
-export function generateMetadata({searchParams}: Props): Metadata {
-  const {page,canonical,noindex}=catalogIndexing('/preorders',searchParams,PAGE_SIZE);
+export async function generateMetadata({searchParams}: Props): Promise<Metadata> {
+  const {page,canonical,noindex}=catalogIndexing('/preorders',await searchParams,PAGE_SIZE);
   return {
     title: 'Предзаказ игр PS4 и PS5 в Беларуси' + (page>1 ? ' — страница '+page : ''),
     description: 'Предстоящие релизы PlayStation. Выбирайте игру и издание, смотрите даты выхода и цены в каталоге.',
@@ -31,11 +31,11 @@ const PRE_SORT = [
 ];
 
 interface Props {
-  searchParams: Record<string, string | undefined>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }
 
-export default async function PreordersPage({ searchParams }: Props) {
-  const region = getRegion();
+export default async function PreordersPage({ searchParams: query }: Props) {
+  const [region, searchParams] = await Promise.all([getRegion(), query]);
 
 
   const offset = Number(searchParams.offset ?? 0);

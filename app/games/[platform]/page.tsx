@@ -53,22 +53,23 @@ const PLATFORMS: Record<string, { label: string; apiPlatform: string; intro: str
 };
 
 interface Props {
-  params: { platform: string };
-  searchParams: Record<string, string | undefined>;
+  params: Promise<{ platform: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
 }
 
-export function generateMetadata({ params, searchParams }: Props): Metadata {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const { platform } = await params;
   // Старый адрес карточки был /games/{id} — один числовой сегмент, как здесь.
   // Такой запрос уводится 308-редиректом в default(), метаданные ему не нужны.
-  if (/^\d+$/.test(params.platform)) {
+  if (/^\d+$/.test(platform)) {
     return {};
   }
 
-  const conf = PLATFORMS[params.platform];
+  const conf = PLATFORMS[platform];
   if (!conf) return { title: 'Игры' };
 
-  const base = `/games/${params.platform}`;
-  const {page,canonical,noindex} = catalogIndexing(base,searchParams,PAGE_SIZE);
+  const base = `/games/${platform}`;
+  const {page,canonical,noindex} = catalogIndexing(base,await searchParams,PAGE_SIZE);
 
   return {
     title:
@@ -83,10 +84,10 @@ export function generateMetadata({ params, searchParams }: Props): Metadata {
   };
 }
 
-async function PlatformCatalog({ platform, searchParams }: { platform: string; searchParams: Props['searchParams'] }) {
+async function PlatformCatalog({ platform, searchParams: query }: { platform: string; searchParams: Props['searchParams'] }) {
+  const [region, searchParams] = await Promise.all([getRegion(), query]);
   const conf = PLATFORMS[platform];
   const offset = Number(searchParams.offset ?? 0);
-  const region = getRegion();
 
   const filters: ProductFilters = {
     product_type: 'game',
@@ -147,32 +148,33 @@ async function FiltersSection({ platform }: { platform: string }) {
 }
 
 export default async function PlatformPage({ params, searchParams }: Props) {
+  const { platform } = await params;
   // Совместимость со старыми адресами: раньше карточка жила на /games/{id} —
   // один числовой сегмент, который теперь попадает сюда. Только чисто
   // числовой сегмент считаем legacy-id и постоянным редиректом (308) уводим
   // на новый адрес /games/{platform}/{id}. Весь текущий каталог —
   // PlayStation, поэтому платформа 'ps'. Прочие неизвестные сегменты — 404.
-  if (!['ps4','ps5'].includes(params.platform) && !isPlatformSegment(params.platform)) {
-    if (/^\d+$/.test(params.platform)) {
-      permanentRedirect(gamePath(Number(params.platform), 'PS'));
+  if (!['ps4','ps5'].includes(platform) && !isPlatformSegment(platform)) {
+    if (/^\d+$/.test(platform)) {
+      permanentRedirect(gamePath(Number(platform), 'PS'));
     }
     notFound();
   }
 
-  const conf = PLATFORMS[params.platform];
+  const conf = PLATFORMS[platform];
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">
       <h1 className="text-3xl font-bold tracking-tight mb-2">Игры {conf.label}</h1>
       <p className="text-text-secondary text-sm max-w-2xl mb-6">{conf.intro}</p>
-      {['ps4','ps5'].includes(params.platform) && <Link href="/games/ps" className="inline-block text-sm text-accent hover:underline mb-4">← Все игры PlayStation</Link>}
-      <FiltersSection platform={params.platform} />
+      {['ps4','ps5'].includes(platform) && <Link href="/games/ps" className="inline-block text-sm text-accent hover:underline mb-4">← Все игры PlayStation</Link>}
+      <FiltersSection platform={platform} />
       <Suspense fallback={<div className="animate-pulse space-y-4"><div className="h-64 bg-bg-card rounded-xl" /></div>}>
-        <PlatformCatalog platform={params.platform} searchParams={searchParams} />
+        <PlatformCatalog platform={platform} searchParams={searchParams} />
       </Suspense>
-      {params.platform === 'ps5' && <section className="mt-10 prose-dark"><h2>Как выбрать игру для PS5</h2><p>Проверьте платформу и состав издания в карточке игры. Некоторые игры доступны одновременно на PS4 и PS5, а дополнения требуют базовую игру. Для турецкого аккаунта используйте <Link href="/topup/turkey">коды пополнения PSN в лирах</Link>. Если нужна другая платформа, откройте <Link href="/games/ps">полный каталог PlayStation</Link>.</p></section>}
-      {params.platform === 'ps4' && <section className="mt-10 prose-dark"><h2>Как выбрать игру для PS4</h2><p>В этом разделе собраны игры с версией для PlayStation 4. Проверяйте платформу и состав издания: игра только для PS5 не запустится на PS4. Если переходите на новую консоль, смотрите <Link href="/games/ps5">каталог PS5</Link> и условия обновления конкретного издания. Для сетевой игры в большинстве платных игр нужна <Link href="/subscriptions/ps-plus">подписка PS Plus</Link>.</p></section>}
-      {getRegion() === 'TR' && ['ps','ps4','ps5'].includes(params.platform) && <TrTopupNotice />}
+      {platform === 'ps5' && <section className="mt-10 prose-dark"><h2>Как выбрать игру для PS5</h2><p>Проверьте платформу и состав издания в карточке игры. Некоторые игры доступны одновременно на PS4 и PS5, а дополнения требуют базовую игру. Для турецкого аккаунта используйте <Link href="/topup/turkey">коды пополнения PSN в лирах</Link>. Если нужна другая платформа, откройте <Link href="/games/ps">полный каталог PlayStation</Link>.</p></section>}
+      {platform === 'ps4' && <section className="mt-10 prose-dark"><h2>Как выбрать игру для PS4</h2><p>В этом разделе собраны игры с версией для PlayStation 4. Проверяйте платформу и состав издания: игра только для PS5 не запустится на PS4. Если переходите на новую консоль, смотрите <Link href="/games/ps5">каталог PS5</Link> и условия обновления конкретного издания. Для сетевой игры в большинстве платных игр нужна <Link href="/subscriptions/ps-plus">подписка PS Plus</Link>.</p></section>}
+      {(await getRegion()) === 'TR' && ['ps','ps4','ps5'].includes(platform) && <TrTopupNotice />}
     </div>
   );
 }
