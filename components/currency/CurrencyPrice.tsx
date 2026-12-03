@@ -1,6 +1,6 @@
 'use client';
 
-import { convertedMinor, formatForeignMinor } from '@/lib/currency';
+import { formatRoundedForeignPrice } from '@/lib/currency';
 import { useCurrency } from './CurrencyProvider';
 
 export function CurrencyPrice({ byn, base = `${byn} BYN`, showEquivalent = false }: {
@@ -11,13 +11,13 @@ export function CurrencyPrice({ byn, base = `${byn} BYN`, showEquivalent = false
   const { currency, rates } = useCurrency();
   if (currency === 'BYN' || !rates) return <>{base}</>;
 
-  const converted = formatForeignMinor(convertedMinor(byn, rates.rates[currency]), currency);
-  if (!showEquivalent) return <>≈ {converted}</>;
+  const converted = formatRoundedForeignPrice(byn, currency, rates.rates[currency]);
+  if (!showEquivalent) return <>{converted}</>;
 
   return (
     <>
       <span className="whitespace-nowrap">{base}</span>{' '}
-      <span className="whitespace-nowrap text-[0.8em] font-medium text-text-secondary">(≈ {converted})</span>
+      <span className="whitespace-nowrap text-[0.8em] font-medium text-text-secondary">({converted})</span>
     </>
   );
 }

@@ -33,13 +33,10 @@ function validRate(rate: ExchangeRate | undefined, units: number): boolean {
   return !!rate && rate.units === units && Number.isSafeInteger(rate.byn_scaled) && rate.byn_scaled > 0;
 }
 
-export function convertedMinor(byn: number, rate: ExchangeRate): number {
-  const bynMinor = Math.round(Math.abs(byn) * 100);
-  return Math.sign(byn) * Math.round(bynMinor * 10_000 * rate.units / rate.byn_scaled);
-}
+const wholeAmountFormatter = new Intl.NumberFormat('ru-BY', { maximumFractionDigits: 0 });
 
-const amountFormatter = new Intl.NumberFormat('ru-BY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-export function formatForeignMinor(minor: number, currency: ForeignCurrency): string {
-  return `${amountFormatter.format(minor / 100)} ${currency}`;
+export function formatRoundedForeignPrice(byn: number, currency: ForeignCurrency, rate: ExchangeRate): string {
+  const bynMinor = Math.round(byn * 100);
+  const wholeAmount = Math.ceil(bynMinor * 100 * rate.units / rate.byn_scaled);
+  return `${wholeAmountFormatter.format(wholeAmount || 0)} ${currency}`;
 }
