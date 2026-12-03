@@ -37,19 +37,16 @@ interface CurrencySettings {
   setCurrency: (currency: Currency) => void;
   rates: ExchangeRates | null;
   unavailable: boolean;
-  requestRates: () => void;
 }
 
 const CurrencyContext = createContext<CurrencySettings>({
   currency: 'BYN', setCurrency: () => undefined, rates: null, unavailable: false,
-  requestRates: () => undefined,
 });
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
   const currency = useSyncExternalStore(subscribe, readCurrency, () => 'BYN' as const);
-  const [requests, setRequests] = useState(0);
-  const [result, setResult] = useState<{ request: number; rates: ExchangeRates | null } | null>(null);
-  const needed = currency !== 'BYN' || requests > 0;
+  const [result, setResult] = useState<{ rates: ExchangeRates | null } | null>(null);
+  const needed = currency !== 'BYN';
 
   useEffect(() => {
     if (!needed) return;
@@ -64,9 +61,9 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         if (!response.ok) throw new Error('Exchange rates unavailable');
         const payload: unknown = await response.json();
         if (!isExchangeRates(payload)) throw new Error('Invalid exchange rates');
-        if (!disposed) setResult({ request: requests, rates: payload });
+        if (!disposed) setResult({ rates: payload });
       } catch {
-        if (!disposed) setResult({ request: requests, rates: null });
+        if (!disposed) setResult({ rates: null });
       } finally {
         clearTimeout(timeout);
       }
@@ -78,14 +75,12 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       current?.abort();
       clearInterval(interval);
     };
-  }, [needed, requests]);
+  }, [needed]);
 
-  const current = result?.request === requests ? result : null;
   return (
     <CurrencyContext.Provider value={{
-      currency, setCurrency, rates: current?.rates ?? null,
-      unavailable: current !== null && current.rates === null,
-      requestRates: () => setRequests((previous) => previous + 1),
+      currency, setCurrency, rates: result?.rates ?? null,
+      unavailable: result !== null && result.rates === null,
     }}>
       {children}
     </CurrencyContext.Provider>

@@ -267,7 +267,7 @@ export default function CartPage() {
                 )}
 
                 <p className="mt-1.5 text-sm font-bold text-text-primary">
-                  <CurrencyPrice byn={item.price_byn * item.qty} />
+                  <CurrencyPrice byn={item.price_byn * item.qty} showEquivalent />
                 </p>
 
                 <div className="mt-2 flex items-center justify-between">
@@ -313,22 +313,24 @@ export default function CartPage() {
           <div className="space-y-2 rounded-card border border-border bg-surface-1 p-4 text-sm">
             {itemsDiscount > 0 && (
               <>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-text-secondary">Товары</span>
-                  <span className="text-text-secondary line-through">
-                    <CurrencyPrice byn={Math.round(itemsFullTotal)} />
+                  <span className="text-right text-text-secondary line-through">
+                    <CurrencyPrice byn={Math.round(itemsFullTotal)} showEquivalent />
                   </span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-2">
                   <span className="text-text-secondary">Скидка</span>
-                  <span className="text-accent"><CurrencyPrice byn={-itemsDiscount} base={`−${itemsDiscount} BYN`} /></span>
+                  <span className="text-right text-accent">
+                    <CurrencyPrice byn={-itemsDiscount} base={`−${itemsDiscount} BYN`} showEquivalent />
+                  </span>
                 </div>
               </>
             )}
-            <div className="flex items-baseline justify-between border-t border-border pt-2">
+            <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2">
               <span className="font-medium text-text-primary">Итого</span>
-              <span className="text-lg font-extrabold tracking-tight text-text-primary">
-                <CurrencyPrice byn={itemsTotal} />
+              <span className="text-right text-lg font-extrabold tracking-tight text-text-primary">
+                <CurrencyPrice byn={itemsTotal} showEquivalent />
               </span>
             </div>
           </div>
