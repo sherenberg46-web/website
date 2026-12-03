@@ -12,6 +12,7 @@ import { useCartStore } from '@/store/cartStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { normalizeImageUrl, getOriginalPrice } from '@/lib/api';
 import { PointsBadge } from '@/components/loyalty/PointsBadge';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { gamePath } from '@/lib/product-url';
 import { getClientRegion } from '@/lib/region';
 
@@ -155,7 +156,7 @@ export function ProductCard({ product, priority = false }: Props) {
           </h3>
 
           {/* Цена — фиксированная структура, без переносов */}
-          <div className="mt-1.5 flex min-h-[1.5rem] items-baseline gap-2 overflow-hidden">
+          <div className="mt-1.5 flex min-h-[1.5rem] flex-wrap items-baseline gap-x-2">
             {price == null ? (
               <span className="whitespace-nowrap text-sm text-text-secondary">Цена по запросу</span>
             ) : price === 0 ? (
@@ -168,11 +169,11 @@ export function ProductCard({ product, priority = false }: Props) {
                     oldPrice != null ? 'text-accent' : 'text-text-primary'
                   )}
                 >
-                  {price} BYN
+                  <CurrencyPrice byn={price} />
                 </span>
                 {oldPrice != null && (
                   <span className="whitespace-nowrap text-xs text-text-muted line-through">
-                    {oldPrice} BYN
+                    <CurrencyPrice byn={oldPrice} />
                   </span>
                 )}
               </>

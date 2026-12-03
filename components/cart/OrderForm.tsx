@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useCartStore } from '@/store/cartStore';
 import { checkPromo, createWebOrder, getManagerLink, issueCartPromo } from '@/lib/api';
 import { getClientRegion } from '@/lib/region';
+import { convertedMinor, currencies, currencyNames, formatFee, formatForeignMinor, isCurrency, type Currency, type PaymentQuote } from '@/lib/currency';
+import { useCurrency } from '@/components/currency/CurrencyProvider';
 import { clearPromo, loadPromo } from '@/lib/cart-promo';
 import { PLUS5_CODE, plus5Active, plus5Available, markPlus5Used } from '@/lib/plus5';
 import { LEVEL5_CODE, level5Active } from '@/lib/level5';
@@ -46,6 +48,9 @@ export function OrderForm({ onOrdered }: Props) {
   const items = useCartStore((s) => s.items);
   const clearCart = useCartStore((s) => s.clearCart);
   const totalPrice = useCartStore((s) => s.getTotalPrice());
+  const { rates, unavailable, requestRates } = useCurrency();
+  const [paymentCurrency, setPaymentCurrency] = useState<Currency>('BYN');
+  const [confirmedPayment, setConfirmedPayment] = useState<PaymentQuote | null>(null);
 
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
@@ -280,6 +285,14 @@ export function OrderForm({ onOrdered }: Props) {
   const pointsUsed = usePoints ? pointsLimit : 0;
   // Итог к оплате — с копейками, если списаны баллы
   const payTotal = Math.round((finalPrice - pointsUsed / perByn) * 100) / 100;
+  const payment = paymentCurrency !== 'BYN' && rates?.foreign_orders_enabled ? {
+    payment_currency: paymentCurrency,
+    expected_amount_minor: convertedMinor(payTotal, rates.rates[paymentCurrency], rates.fee_basis_points),
+  } : undefined;
+  const waitingForPayment = paymentCurrency !== 'BYN' && !payment;
+  const payLabel = payment
+    ? formatForeignMinor(payment.expected_amount_minor, payment.payment_currency)
+    : waitingForPayment ? '—' : `${formatSum(payTotal)} BYN`;
   const pointsEarn = earnPoints(payTotal, loyalty?.earn_step_byn ?? 10);
   const welcomeLocked =
     !!loyalty && loyalty.welcome_left > 0 && cartTotal < (loyalty.welcome_min_order_byn ?? 0);
@@ -313,6 +326,7 @@ export function OrderForm({ onOrdered }: Props) {
     psAccountOk &&
     msAccountOk &&
     steamOk &&
+    !waitingForPayment &&
     // Пока код проверяется, итог на экране ещё не окончательный — не даём
     // отправить заказ с суммой, которая через полсекунды изменится.
     // Со списанием баллов промокод не участвует — ждать нечего.
@@ -428,7 +442,13 @@ export function OrderForm({ onOrdered }: Props) {
         // Источник визита: UTM / referrer, сохранённые при заходе на сайт
         attribution: getAttribution(),
         ...(ga4 ? { ga4 } : {}),
-      }, ctl.signal, tgSession);
+      }, ctl.signal, tgSession, payment);
+      if (payment && !created.payment_quote) {
+        setError('Не получена сумма валютного заказа. Напишите менеджеру, чтобы проверить заказ.');
+        setStatus('error');
+        return;
+      }
+      setConfirmedPayment(created.payment_quote ?? null);
       setOrderId(created.order_id ?? null);
       // Страховка: код ушёл в заказ, а сервер скидку не посчитал
       // (promo_percent в ответе нулевой) — не притворяемся, что всё хорошо.
@@ -451,6 +471,13 @@ export function OrderForm({ onOrdered }: Props) {
         setError(
           'Сервер не ответил. Напишите менеджеру в Telegram — он проверит, дошёл ли заказ.'
         );
+        setStatus('error');
+      } else if (payment && status === 409) {
+        requestRates();
+        setError((err as Error).message);
+        setStatus('error');
+      } else if (payment && (status === 404 || status === 405 || status === 503)) {
+        setError('Заказ в выбранной валюте временно недоступен. Можно выбрать BYN.');
         setStatus('error');
       } else if (
         (status === 401 || status === 409 || (status === 400 && pointsUsed > 0)) &&
@@ -480,6 +507,12 @@ export function OrderForm({ onOrdered }: Props) {
         {orderId !== null && (
           <p className="mb-2 font-semibold text-text-primary">
             Номер заказа: <span className="text-accent">№{orderId}</span>
+          </p>
+        )}
+        {confirmedPayment && (
+          <p className="mb-2 font-semibold text-text-primary">
+            К оплате {formatForeignMinor(confirmedPayment.amount_minor, confirmedPayment.currency)} с комиссией{' '}
+            {formatFee(confirmedPayment.fee_basis_points)}
           </p>
         )}
         <p className="mx-auto mb-6 max-w-sm text-sm text-text-secondary">
@@ -897,6 +930,35 @@ export function OrderForm({ onOrdered }: Props) {
 
         {/* Итого + основное действие */}
         <div className="space-y-3 border-t border-border pt-4">
+          <label className="block text-sm text-text-secondary" htmlFor="payment-currency">
+            Валюта оплаты
+          </label>
+          <select
+            id="payment-currency"
+            value={paymentCurrency}
+            disabled={status === 'loading'}
+            className={inputBase}
+            onChange={(event) => {
+              const next = event.target.value;
+              if (!isCurrency(next)) return;
+              setPaymentCurrency(next);
+              setError('');
+              if (next !== 'BYN' && !rates) requestRates();
+            }}
+          >
+            {currencies.map((currency) => (
+              <option key={currency} value={currency} disabled={currency !== 'BYN' && rates?.foreign_orders_enabled === false}>
+                {currency} · {currencyNames[currency]}
+              </option>
+            ))}
+          </select>
+          {waitingForPayment && (
+            <p role="status" className="text-xs text-text-secondary">
+              {rates?.foreign_orders_enabled === false
+                ? 'Приём заказов в RUB и USD пока недоступен. Выберите BYN.'
+                : unavailable ? 'Курс временно недоступен. Выберите BYN или попробуйте позже.' : 'Загружаем официальный курс…'}
+            </p>
+          )}
           {discount > 0 && (
             <div className="flex justify-between text-sm">
               <span className="text-text-secondary">Скидка по промокоду</span>
@@ -912,9 +974,18 @@ export function OrderForm({ onOrdered }: Props) {
           <div className="flex items-baseline justify-between">
             <span className="text-sm text-text-secondary">Итого к оплате</span>
             <span className="text-xl font-extrabold tracking-tight text-text-primary" aria-live="polite">
-              {formatSum(payTotal)} BYN
+              {payLabel}
             </span>
           </div>
+          {payment && rates && (
+            <p className="text-xs text-text-secondary">
+              Товары после скидок — {formatSum(payTotal)} BYN. В итог включена комиссия{' '}
+              {formatFee(rates.fee_basis_points)}. Пересчёт по{' '}
+              <a href="https://myfin.by/bank/kursy_valjut_nbrb" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                курсу НБРБ на Myfin
+              </a>.
+            </p>
+          )}
 
           <button
             type="submit"
@@ -927,7 +998,7 @@ export function OrderForm({ onOrdered }: Props) {
                 Отправляем…
               </>
             ) : (
-              `Оформить заказ · ${formatSum(payTotal)} BYN`
+              waitingForPayment ? 'Оформить заказ' : `Оформить заказ · ${payLabel}`
             )}
           </button>
 
@@ -964,9 +1035,9 @@ export function OrderForm({ onOrdered }: Props) {
                   className="text-base font-extrabold tracking-tight text-text-primary"
                   aria-live="polite"
                 >
-                  {formatSum(payTotal)} BYN
+                  {payLabel}
                 </span>
-                {(discount > 0 || pointsUsed > 0) && (
+                {paymentCurrency === 'BYN' && (discount > 0 || pointsUsed > 0) && (
                   <span className="ml-2 text-xs text-text-muted line-through">{cartTotal} BYN</span>
                 )}
                 {!canSubmit && status !== 'loading' && submitHint && (

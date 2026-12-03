@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Check, ShoppingCart } from 'lucide-react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import {
   STEAM_IMAGE,
   STEAM_IMAGE_WIDE,
@@ -172,7 +173,7 @@ export function SteamPurchase() {
                 <span className="text-sm font-extrabold text-text-primary sm:text-base">
                   {steamMoney(region, o.amount)}
                 </span>
-                <span className="mt-0.5 text-[11px] text-text-muted sm:text-xs">{o.price} BYN</span>
+                <span className="mt-0.5 text-[11px] text-text-muted sm:text-xs"><CurrencyPrice byn={o.price} /></span>
               </button>
             );
           })}
@@ -204,9 +205,8 @@ export function SteamPurchase() {
               </div>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 sm:mt-2">
                 <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  {price ?? '—'}
+                  {price == null ? '—' : <CurrencyPrice byn={price} />}
                 </span>
-                <span className="text-sm font-semibold text-text-secondary">BYN</span>
               </div>
               <div className="mt-0.5 text-xs text-text-muted sm:mt-1">
                 {canBuy && amount !== null

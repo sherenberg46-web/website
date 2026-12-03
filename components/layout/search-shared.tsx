@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -200,7 +201,7 @@ export function ResultRow({ p, onNavigate }: { p: Product; onNavigate: () => voi
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-text-primary">{p.title}</p>
         <p className="text-xs text-text-secondary">
-          {formatPrice(p.price_byn)}{p.region === 'TR' && (p.product_type === 'game' || p.product_type === 'dlc') ? ' · через пополнение PSN' : ''}
+          {p.price_byn == null ? formatPrice(null) : <CurrencyPrice byn={Math.ceil(p.price_byn)} base={formatPrice(p.price_byn)} />}{p.region === 'TR' && (p.product_type === 'game' || p.product_type === 'dlc') ? ' · через пополнение PSN' : ''}
           {p.discount_pct > 0 && (
             <span className="ml-1.5 text-accent">-{Math.round(p.discount_pct)}%</span>
           )}

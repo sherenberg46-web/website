@@ -4,6 +4,7 @@ import { SOCIAL_LINKS } from '@/lib/social-links';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { Header } from '@/components/layout/Header';
+import { CurrencyProvider } from '@/components/currency/CurrencyProvider';
 import { PromoStrip } from '@/components/layout/PromoStrip';
 import { Footer } from '@/components/layout/Footer';
 import { CookieConsent } from '@/components/analytics/CookieConsent';
@@ -162,25 +163,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className="bg-bg-page text-text-primary min-h-screen flex flex-col">
-        
-        
-        
-        
-        <CookieConsent />
-        <Header />
-        {/* Анонс акции PLUS5 — под фиксированной шапкой, скрывается сам
-            по концу срока или после использования кода. */}
-        <PromoStrip />
-        {/* Нижний паддинг на мобильных — чтобы контент не уходил под
-            постоянную нижнюю навигацию (см. MobileTabBar). */}
-        <main className="flex-1 pb-[calc(var(--mobile-nav-h)_+_env(safe-area-inset-bottom))] md:pb-0">
-          {children}
-        </main>
-        {/* Постоянная нижняя навигация — только мобильные (md:hidden внутри) */}
-        <MobileTabBar />
-        {/* Консультант доступен на любой странице — как в приложении. */}
-        <SupportChatLauncher />
-        <Footer />
+        <CurrencyProvider>
+          <CookieConsent />
+          <Header />
+          {/* Анонс акции PLUS5 — под фиксированной шапкой, скрывается сам
+              по концу срока или после использования кода. */}
+          <PromoStrip />
+          {/* Нижний паддинг на мобильных — чтобы контент не уходил под
+              постоянную нижнюю навигацию (см. MobileTabBar). */}
+          <main className="flex-1 pb-[calc(var(--mobile-nav-h)_+_env(safe-area-inset-bottom))] md:pb-0">
+            {children}
+          </main>
+          {/* Постоянная нижняя навигация — только мобильные (md:hidden внутри) */}
+          <MobileTabBar />
+          {/* Консультант доступен на любой странице — как в приложении. */}
+          <SupportChatLauncher />
+          <Footer />
+        </CurrencyProvider>
       </body>
     </html>
   );

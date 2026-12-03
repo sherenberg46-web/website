@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Check } from 'lucide-react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { REGIONS, getClientRegion, type Region } from '@/lib/region';
 import { RegionBadge } from '@/components/ui/RegionBadge';
 import Image from 'next/image';
@@ -107,11 +108,10 @@ export function EaPlayPurchase() {
               <div className="p-2.5 md:p-6 md:pt-4 flex flex-col flex-1">
               <div className="text-sm font-semibold text-text-secondary">{monthsLabel(m)}</div>
               <div className="mt-2 flex items-baseline gap-1.5">
-                <span className="text-xl md:text-3xl font-extrabold tracking-tight">{price}</span>
-                <span className="text-text-secondary text-sm font-semibold">BYN</span>
+                <span className="text-xl md:text-3xl font-extrabold tracking-tight"><CurrencyPrice byn={price} /></span>
               </div>
               <div className="text-xs text-text-muted mt-1">
-                ≈ {perMonth} BYN / мес
+                <CurrencyPrice byn={perMonth} base={`≈ ${perMonth} BYN`} /> / мес
               </div>
               <button
                 onClick={() => buyEa(m)}

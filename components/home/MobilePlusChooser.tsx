@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -128,7 +129,7 @@ export function MobilePlusChooser({ initialRegion }: { initialRegion: Region }) 
               </div>
             </div>
             <div className="border-t border-border pt-2 flex items-center justify-between gap-2">
-              <div><p className="text-[11px] text-text-secondary">Стоимость за {monthsLabel(months)}</p><p className="font-bold text-xl leading-tight">{price} <span className="text-sm">BYN</span></p></div>
+              <div><p className="text-[11px] text-text-secondary">Стоимость за {monthsLabel(months)}</p><p className="font-bold text-xl leading-tight"><CurrencyPrice byn={price} /></p></div>
               <button type="button" disabled={!mounted || price <= 0} onClick={() => buy(tier.id)}
                 className="btn btn-primary min-h-[44px] shrink-0 px-3 text-xs">
                 {inCart ? <><Check className="w-4 h-4" /> Оформить заказ</> : <><ShoppingCart className="w-4 h-4" /> В корзину</>}

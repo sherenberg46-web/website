@@ -1,5 +1,6 @@
 import { getOriginalPrice } from '@/lib/api';
 import clsx from 'clsx';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 
 interface Props {
   price: number | null;
@@ -73,10 +74,10 @@ export function PriceDisplay({ price, discountPct = 0, className, size = 'md' }:
             size === 'lg' && 'text-lg'
           )}
         >
-          {originalPrice} BYN
+          <CurrencyPrice byn={originalPrice} />
         </span>
       )}
-      <span className={priceClass}>{price} BYN</span>
+      <span className={priceClass}><CurrencyPrice byn={price} /></span>
     </div>
   );
 }

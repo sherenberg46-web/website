@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Minus, Plus, Trash2, ShoppingCart } from 'lucide-react';
@@ -266,7 +267,7 @@ export default function CartPage() {
                 )}
 
                 <p className="mt-1.5 text-sm font-bold text-text-primary">
-                  {item.price_byn * item.qty} BYN
+                  <CurrencyPrice byn={item.price_byn * item.qty} />
                 </p>
 
                 <div className="mt-2 flex items-center justify-between">
@@ -315,19 +316,19 @@ export default function CartPage() {
                 <div className="flex justify-between">
                   <span className="text-text-secondary">Товары</span>
                   <span className="text-text-secondary line-through">
-                    {Math.round(itemsFullTotal)} BYN
+                    <CurrencyPrice byn={Math.round(itemsFullTotal)} />
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-text-secondary">Скидка</span>
-                  <span className="text-accent">−{itemsDiscount} BYN</span>
+                  <span className="text-accent"><CurrencyPrice byn={-itemsDiscount} base={`−${itemsDiscount} BYN`} /></span>
                 </div>
               </>
             )}
             <div className="flex items-baseline justify-between border-t border-border pt-2">
               <span className="font-medium text-text-primary">Итого</span>
               <span className="text-lg font-extrabold tracking-tight text-text-primary">
-                {itemsTotal} BYN
+                <CurrencyPrice byn={itemsTotal} />
               </span>
             </div>
           </div>

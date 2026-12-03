@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
@@ -238,11 +239,11 @@ export function AddToCart({ product, editions, region }: Props) {
                           ? <span className="text-xs font-medium">Цена уточняется</span>
                           : ed.is_free
                             ? 'Бесплатно'
-                            : p != null ? `${p} BYN` : '—'}
+                            : p != null ? <CurrencyPrice byn={p} /> : '—'}
                       </span>
                       {usable && p != null && minEditionPrice != null && p > minEditionPrice && (
                         <span className="block text-[11px] text-text-secondary font-medium">
-                          +{p - minEditionPrice} BYN
+                          +<CurrencyPrice byn={p - minEditionPrice} />
                         </span>
                       )}
                     </span>
@@ -271,7 +272,7 @@ export function AddToCart({ product, editions, region }: Props) {
                 : 'border-border text-text-secondary'
             )}
           >
-            UA: {uaPrice} BYN{cheaper === 'UA' && ' · выгоднее'}
+            UA: <CurrencyPrice byn={uaPrice} />{cheaper === 'UA' && ' · выгоднее'}
           </span>
           <span
             className={clsx(
@@ -281,7 +282,7 @@ export function AddToCart({ product, editions, region }: Props) {
                 : 'border-border text-text-secondary'
             )}
           >
-            TR: {trPrice} BYN{cheaper === 'TR' && ' · выгоднее'}
+            TR: <CurrencyPrice byn={trPrice} />{cheaper === 'TR' && ' · выгоднее'}
           </span>
           {cheaper === 'TR' && (
             <span className="text-text-secondary w-full">
@@ -384,7 +385,7 @@ export function AddToCart({ product, editions, region }: Props) {
         <li className="flex gap-2.5">
           <CreditCard className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <span className="text-text-secondary">
-            Оплата в BYN после того, как менеджер подтвердит заказ
+            Оплата после подтверждения заказа менеджером
           </span>
         </li>
       </ul>
@@ -408,7 +409,7 @@ export function AddToCart({ product, editions, region }: Props) {
           ) : (
             <>
               <ShoppingCart className="w-4 h-4" />
-              {price ? `Купить за ${price} BYN` : 'Цена уточняется'}
+              {price ? <>Купить за <CurrencyPrice byn={price} /></> : 'Цена уточняется'}
             </>
           )}
         </button>
@@ -466,11 +467,11 @@ export function AddToCart({ product, editions, region }: Props) {
                   discount > 0 ? 'text-accent' : 'text-text-primary'
                 )}
               >
-                {price} BYN
+                <CurrencyPrice byn={price} />
               </span>
               {oldPrice != null && (
                 <span className="whitespace-nowrap text-xs text-text-muted line-through">
-                  {oldPrice} BYN
+                  <CurrencyPrice byn={oldPrice} />
                 </span>
               )}
               {discount > 0 && (

@@ -11,6 +11,7 @@ import type {
   WebOrderPayload,
   CartPromo,
 } from './types';
+import type { ForeignCurrency, PaymentQuote } from './currency';
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -431,15 +432,16 @@ export async function createWebOrder(
   payload: WebOrderPayload,
   signal?: AbortSignal,
   /** Сессия входа через Telegram: заказ уйдёт на Telegram ID, станут доступны баллы. */
-  siteSession?: string | null
-): Promise<{ order_id?: number; message: string; total_byn?: number; promo_percent?: number }> {
-  const res = await fetch(`${API_BASE}/web-orders`, {
+  siteSession?: string | null,
+  payment?: { payment_currency: ForeignCurrency; expected_amount_minor: number },
+): Promise<{ order_id?: number; message: string; total_byn?: number; promo_percent?: number; payment_quote?: PaymentQuote }> {
+  const res = await fetch(`${API_BASE}/web-orders${payment ? '/foreign-currency' : ''}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       ...(siteSession ? { 'X-Site-Session': siteSession } : {}),
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payment ? { ...payload, ...payment } : payload),
     signal,
   });
   if (!res.ok) {

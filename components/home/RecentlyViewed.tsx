@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getRecentlyViewed, type RecentItem } from '@/lib/recent';
@@ -45,7 +46,7 @@ export function RecentlyViewed() {
               {item.title}
             </p>
             {item.price_byn != null && (
-              <p className="text-xs font-semibold text-text-primary mt-0.5">{item.price_byn} BYN</p>
+              <p className="text-xs font-semibold text-text-primary mt-0.5"><CurrencyPrice byn={item.price_byn} /></p>
             )}
           </Link>
         ))}

@@ -9,6 +9,7 @@ import { useCartStore } from '@/store/cartStore';
 import { useFavouritesStore } from '@/store/favouritesStore';
 import { getTelegramLink } from '@/lib/api';
 import { RegionSwitcher } from './RegionSwitcher';
+import { CurrencySwitcher } from '@/components/currency/CurrencySwitcher';
 import { SearchBox } from './SearchBox';
 import { PlatformSwitcher } from './PlatformSwitcher';
 import { MobileCategoryNav } from './MobileCategoryNav';
@@ -114,6 +115,7 @@ export function Header() {
           <div className="flex items-center gap-1 ml-auto md:ml-0 shrink-0">
             {/* Регион UA/TR — понятие каталога PlayStation, у Xbox его нет */}
             {platform === 'playstation' && <RegionSwitcher />}
+            <div className="hidden md:block"><CurrencySwitcher /></div>
 
             <Link
               href="/favourites"
@@ -195,8 +197,9 @@ export function Header() {
             hideTabs ? 'max-h-0 opacity-0' : 'max-h-[44px] opacity-100'
           )}
         >
-          <div className="border-t border-border/60 h-11 px-4 flex items-center">
-            <PlatformSwitcher className="w-full" />
+          <div className="border-t border-border/60 h-11 px-4 flex items-center gap-2">
+            <PlatformSwitcher className="flex-1 min-w-0" />
+            <CurrencySwitcher />
           </div>
         </div>
       </header>

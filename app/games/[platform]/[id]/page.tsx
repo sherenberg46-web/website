@@ -1,3 +1,4 @@
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import type { Metadata } from 'next';
 import { jsonLd as safeJsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
@@ -411,7 +412,7 @@ export default async function GamePage({ params }: Props) {
                     )}
                     <p className="text-text-secondary text-xs line-clamp-2 mb-1">{item.title}</p>
                     {item.price_byn && (
-                      <p className="text-text-primary text-xs font-semibold">{item.price_byn} BYN</p>
+                      <p className="text-text-primary text-xs font-semibold"><CurrencyPrice byn={item.price_byn} /></p>
                     )}
                   </>
                 );

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { jsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -95,7 +96,7 @@ export default function SteamPage() {
                 </h1>
                 <p className="text-sm text-white/80 sm:text-base">
                   Выберите сумму и оформите заказ: менеджер пополнит ваш кошелёк Steam. Пароль не
-                  нужен — только логин. От {minPrice} BYN.
+                  нужен — только логин. От <CurrencyPrice byn={minPrice} />.
                 </p>
               </div>
               <div className="relative hidden aspect-[2/3] w-40 shrink-0 overflow-hidden rounded-xl shadow-2xl sm:block lg:w-48">

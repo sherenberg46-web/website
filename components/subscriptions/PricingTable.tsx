@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ShoppingCart, Check, ArrowRight } from 'lucide-react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { REGIONS, getClientRegion, type Region } from '@/lib/region';
 import { RegionBadge } from '@/components/ui/RegionBadge';
 import {
@@ -140,10 +141,9 @@ export function PricingTable() {
               <div className="p-6 flex flex-col flex-1">
                 <h3 className="font-bold text-lg">{tier.label}</h3>
                 <p className="mt-2">
-                  <span className="text-3xl font-bold">{price}</span>
-                  <span className="text-sm font-medium text-text-secondary ml-1.5">BYN</span>
+                  <span className="text-3xl font-bold"><CurrencyPrice byn={price} /></span>
                   {months > 1 && (
-                    <span className="text-xs text-text-secondary ml-2">≈{perMonth} BYN/мес</span>
+                    <span className="text-xs text-text-secondary ml-2"><CurrencyPrice byn={perMonth} base={`≈${perMonth} BYN`} />/мес</span>
                   )}
                 </p>
                 <ul className="space-y-2 my-5 flex-1">

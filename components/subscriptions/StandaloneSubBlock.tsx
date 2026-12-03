@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Check, ChevronDown, ShoppingCart } from 'lucide-react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { REGIONS, getClientRegion, type Region } from '@/lib/region';
 import { RegionBadge } from '@/components/ui/RegionBadge';
 import type { SubGame } from '@/lib/subscription-games';
@@ -162,8 +163,7 @@ export function StandaloneSubBlock({
 
             <div className="text-sm font-semibold text-text-secondary">1 месяц</div>
             <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-4xl font-extrabold tracking-tight">{prices[region]}</span>
-              <span className="text-text-secondary text-sm font-semibold">BYN</span>
+              <span className="text-4xl font-extrabold tracking-tight"><CurrencyPrice byn={prices[region]} /></span>
             </div>
 
             <button

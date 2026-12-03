@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -121,7 +122,7 @@ export function TopupList({ products, currency }: Props) {
               </div>
               <span className={clsx('font-extrabold text-base leading-tight break-words', active && 'text-accent')}>{amount !== null ? amount.toLocaleString('ru-BY') : p.title}</span>
               {amount !== null && <span className="text-[10px] text-text-secondary">{currency}</span>}
-              <span className="text-xs font-semibold">{p.price_byn != null && p.price_byn > 0 ? p.price_byn + ' BYN' : 'Уточнить'}</span>
+              <span className="text-xs font-semibold">{p.price_byn != null && p.price_byn > 0 ? <CurrencyPrice byn={p.price_byn} /> : 'Уточнить'}</span>
               {active && <Check className="absolute top-2 right-2 w-4 h-4 rounded-full bg-accent text-accent-contrast" />}
             </button>
           );
@@ -133,7 +134,7 @@ export function TopupList({ products, currency }: Props) {
           <div className="min-w-0 flex-1">
             <p className="text-xs text-text-secondary">Выбранное пополнение</p>
             <p className="font-bold text-sm">{selected?.title ?? 'Выберите сумму'}</p>
-            {selected && <p className="font-bold text-xl mt-1">{selected.price_byn != null && selected.price_byn > 0 ? selected.price_byn + ' BYN' : 'Цена уточняется'}</p>}
+            {selected && <p className="font-bold text-xl mt-1">{selected.price_byn != null && selected.price_byn > 0 ? <CurrencyPrice byn={selected.price_byn} /> : 'Цена уточняется'}</p>}
           </div>
         </div>
         <button type="button" className="btn btn-primary btn-block" disabled={!selected || (!inCart && !(selected.price_byn != null && selected.price_byn > 0))} onClick={() => { if (selected) buy(selected, true); }}>
@@ -191,7 +192,7 @@ export function TopupList({ products, currency }: Props) {
             <div className="p-3.5 flex flex-col gap-2 flex-1">
               <p className="text-xs text-text-secondary line-clamp-2 flex-1">{p.title}</p>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-base font-bold text-text-primary">{p.price_byn} BYN</span>
+                <span className="text-base font-bold text-text-primary">{p.price_byn == null ? '—' : <CurrencyPrice byn={p.price_byn} />}</span>
                 <button
                   onClick={() => buy(p)}
                   className={clsx(

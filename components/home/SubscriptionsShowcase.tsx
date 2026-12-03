@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { useState } from 'react';
 import Link from 'next/link';
 import { ShoppingCart, Check } from 'lucide-react';
@@ -99,7 +100,7 @@ export function SubscriptionsShowcase({ region }: { region: Region }) {
               )}
               <h3 className="font-bold text-lg mb-1">{tier.label}</h3>
               <p className="text-3xl font-bold mb-4">
-                {price} <span className="text-sm font-medium text-text-secondary">BYN</span>
+                <CurrencyPrice byn={price} />
               </p>
               <ul className="space-y-2 mb-6 flex-1">
                 {tier.features.map((f) => (
@@ -158,7 +159,7 @@ export function SubscriptionsShowcase({ region }: { region: Region }) {
               href={gamePath(EA_IDS_ALL[region][m])}
               className="px-4 py-2 rounded-lg text-sm font-medium bg-white/10 text-text-primary hover:bg-white/15 transition-colors"
             >
-              {monthsLabel(m)} · {PRICES[region].eaplay[m]} BYN
+              {monthsLabel(m)} · <CurrencyPrice byn={PRICES[region].eaplay[m]} />
             </Link>
           ))}
         </div>

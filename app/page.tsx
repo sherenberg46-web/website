@@ -1,3 +1,4 @@
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import type { Metadata } from 'next';
 import { jsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
@@ -124,7 +125,9 @@ export default async function HomePage() {
             <div className="min-w-0 flex-1 lg:px-10 lg:py-6">
               <p className="text-xs font-semibold text-accent lg:text-sm lg:uppercase lg:tracking-wider">Рекомендуемая игра</p>
               <p className="mt-1 text-lg font-bold text-text-primary lg:mt-3 lg:text-3xl">{gta.title}</p>
-              <p className="mt-1 text-sm text-text-secondary lg:mt-3 lg:text-lg">PS5 · {gta.price_byn} BYN</p>
+              <p className="mt-1 text-sm text-text-secondary lg:mt-3 lg:text-lg">
+                PS5{gta.price_byn != null && <> · <CurrencyPrice byn={gta.price_byn} /></>}
+              </p>
               <span className="mt-3 inline-block font-semibold text-accent lg:mt-5 lg:rounded-lg lg:bg-accent lg:px-7 lg:py-3 lg:text-accent-contrast">Купить игру →</span>
             </div>
           </Link>

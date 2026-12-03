@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { jsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -60,7 +61,7 @@ export default function XboxPage() {
                 </h1>
                 <p className="text-sm text-white/80 sm:text-base">
                   Сотни игр для Xbox и ПК, EA Play и онлайн-игра в одной подписке.
-                  От 1 до 12 месяцев — от {minPrice} BYN.
+                  От 1 до 12 месяцев — от <CurrencyPrice byn={minPrice} />.
                 </p>
               </div>
               <div className="relative hidden aspect-[2/3] w-40 shrink-0 overflow-hidden rounded-xl shadow-2xl sm:block lg:w-48">

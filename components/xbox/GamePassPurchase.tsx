@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Check, ChevronDown, ShoppingCart } from 'lucide-react';
 import clsx from 'clsx';
 import { useCartStore } from '@/store/cartStore';
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import {
   GAMEPASS_ACCOUNTS,
   GAMEPASS_IMAGE,
@@ -111,7 +112,7 @@ export function GamePassPurchase() {
               >
                 <span className="text-sm font-bold">{a.label}</span>
                 <span className={clsx('text-[11px]', active ? 'text-white/75' : 'text-text-muted')}>
-                  от {fromPerMonth(a.id)} BYN/мес
+                  от <CurrencyPrice byn={fromPerMonth(a.id)} />/мес
                 </span>
               </button>
             );
@@ -140,7 +141,7 @@ export function GamePassPurchase() {
             >
               <div className="flex items-center justify-between gap-3">
                 <span className="font-bold text-text-primary">{a.label}</span>
-                <span className="text-xs text-text-secondary">от {fromPerMonth(a.id)} BYN/мес</span>
+                <span className="text-xs text-text-secondary">от <CurrencyPrice byn={fromPerMonth(a.id)} />/мес</span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">{a.hint}</p>
             </button>
@@ -168,7 +169,7 @@ export function GamePassPurchase() {
           >
             {offers.map((o) => (
               <option key={o.months} value={o.months}>
-                {monthsWord(o.months)} — {o.price} BYN
+                {monthsWord(o.months)} — <CurrencyPrice byn={o.price} />
               </option>
             ))}
           </select>
@@ -230,9 +231,8 @@ export function GamePassPurchase() {
               </div>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-1.5 sm:mt-2">
                 <span className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  {offer.price}
+                  <CurrencyPrice byn={offer.price} />
                 </span>
-                <span className="text-sm font-semibold text-text-secondary">BYN</span>
                 {saving > 0 && (
                   <span className="ml-1 rounded-full bg-[#107C10]/15 px-2 py-0.5 text-xs font-bold text-[#4CC24A]">
                     −{saving}%
@@ -240,7 +240,7 @@ export function GamePassPurchase() {
                 )}
               </div>
               <div className="mt-0.5 text-xs text-text-muted sm:mt-1">
-                ≈ {perMonth} BYN / мес
+                <CurrencyPrice byn={perMonth} base={`≈ ${perMonth} BYN`} /> / мес
                 <span className="hidden sm:inline">
                   {account === 'new' ? ' · новый аккаунт Microsoft' : ' · на ваш аккаунт Microsoft'}
                 </span>

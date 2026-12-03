@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
@@ -42,12 +43,12 @@ export function TrTopupBundle({ priceTry, plan }: { priceTry: number | null; pla
           {plan.lines.map(({card,qty})=><div key={card.id} className="flex items-center gap-3 rounded-lg bg-bg-page p-2">
             <div className="relative w-12 h-12 shrink-0"><Image src={card.image} alt="" fill sizes="48px" className="object-contain rounded"/></div>
             <div className="flex-1 text-sm font-semibold">{fmt(card.tl)} ₺{qty>1?' × '+qty:''}</div>
-            <strong className="text-sm">{fmt(card.byn*qty)} BYN</strong>
+            <strong className="text-sm"><CurrencyPrice byn={card.byn * qty} base={`${fmt(card.byn * qty)} BYN`} /></strong>
           </div>)}
         </div>
         <p className="text-sm text-text-secondary">{plan.lines.map(({card,qty})=>fmt(card.tl)+(qty>1?' × '+qty:'')).join(' + ')} = <strong className="text-text-primary">{fmt(plan.tl)} ₺</strong></p>
         {priceTry != null && plan.tl>priceTry && <p className="text-xs text-text-secondary">После покупки останется на кошельке: {fmt(plan.tl-priceTry)} ₺</p>}
-        <div className="flex items-center justify-between border-t border-border pt-3"><span className="text-sm">Стоимость кодов</span><strong className="text-2xl text-accent">{fmt(plan.byn)} BYN</strong></div>
+        <div className="flex items-center justify-between border-t border-border pt-3"><span className="text-sm">Стоимость кодов</span><strong className="text-2xl text-accent"><CurrencyPrice byn={plan.byn} base={`${fmt(plan.byn)} BYN`} /></strong></div>
         <button type="button" className="btn btn-primary btn-block" onClick={buy}><ShoppingCart className="h-5 w-5"/> Купить комплект кодов</button>
         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         <Link href="/topup?region=TR" className="block text-center text-xs text-text-secondary hover:text-accent">Выбрать другие номиналы</Link>
