@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { API_BASE } from '@/lib/api';
 import { isCurrency, isExchangeRates, type Currency, type ExchangeRates } from '@/lib/currency';
 
 const key = 'gamestore-display-currency';
@@ -57,7 +56,7 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
       current = controller;
       const timeout = setTimeout(() => controller.abort(), 6500);
       try {
-        const response = await fetch(`${API_BASE}/web-orders/exchange-rates`, { signal: controller.signal });
+        const response = await fetch('/api/exchange-rates', { signal: controller.signal });
         if (!response.ok) throw new Error('Exchange rates unavailable');
         const payload: unknown = await response.json();
         if (!isExchangeRates(payload)) throw new Error('Invalid exchange rates');
