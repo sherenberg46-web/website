@@ -124,7 +124,15 @@ try{
   assert.equal(old.status,308);
   assert.ok(old.headers.get('location').endsWith('/games/ps/101'));
   assert.equal((await get('/games/ps/NaN')).status,404);
-  assert.equal((await get('/games/ps/999999')).status,404);
+  for (const userAgent of ['Googlebot', 'Mozilla/5.0']) {
+    const missing = await fetch(origin+'/games/ps/999999', {headers:{'User-Agent':userAgent},redirect:'manual'});
+    assert.equal(missing.status,404,'Missing product must return HTTP 404 for '+userAgent);
+    const html=await missing.text();
+    assert.match(html,/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/);
+    assert.equal(productLd(html),undefined);
+  }
+  assert.equal((await get('/games/unknown-platform')).status,404);
+  assert.equal((await get('/games/ps/101')).status,200);
   const listing=await(await get('/games/ps5')).text();
   assert.ok(listing.includes(canonicalOrigin+'/games/ps5'));
   const filtered=await(await get('/games?search=Fixture')).text();
