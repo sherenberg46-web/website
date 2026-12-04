@@ -55,6 +55,15 @@ type ProductMarkupInput = {
 
 const validRating = (rating: number) => Number.isFinite(rating) && rating >= 1 && rating <= 5;
 
+function absoluteImage(image: string, canonical: string): string | undefined {
+  try {
+    const url = new URL(image, canonical);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Never emit an empty Product entity or invent an offer/review. */
 export function buildProductJsonLd({ product, editions, region, reviews, canonical, description, image, platforms }: ProductMarkupInput) {
   const price = initialProductPrice(product, editions, region);
@@ -69,7 +78,7 @@ export function buildProductJsonLd({ product, editions, region, reviews, canonic
     '@type': 'Product',
     name: product.title,
     description,
-    image: new URL(image, canonical).href,
+    image: absoluteImage(image, canonical),
     sku: String(product.id),
     url: canonical,
     ...(platforms.length ? { gamePlatform: platforms } : {}),

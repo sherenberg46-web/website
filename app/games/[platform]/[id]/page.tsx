@@ -23,7 +23,7 @@ import { KeyFacts } from '@/components/products/KeyFacts';
 import { ProductFaq } from '@/components/products/ProductFaq';
 import { productFaq } from '@/lib/product-faq';
 import { productSeoDescription, productSeoTitle } from '@/lib/seo';
-import { buildProductJsonLd, isTopupOnlyGame } from '@/lib/catalog-seo';
+import { buildProductJsonLd, initialProductPrice, isTopupOnlyGame } from '@/lib/catalog-seo';
 import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
@@ -62,12 +62,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // заголовке стояло голое название игры, а в описании — первые 160 знаков
     // сюжета из PS Store, где нет ни цены, ни того, что игру можно купить.
     // Indexable metadata follows the product's own region, not a visitor's cookie.
-    const topupOnly = isTopupOnlyGame(product, product.region === 'TR' ? 'TR' : 'UA');
+    const metadataRegion = product.region === 'TR' ? 'TR' : 'UA';
+    const topupOnly = isTopupOnlyGame(product, metadataRegion);
+    const metadataPrice = topupOnly ? null : initialProductPrice(product, await getProductEditions(id, metadataRegion), metadataRegion);
     const seoTitle = topupOnly ? `${title} — PS Store Турция` : productSeoTitle(title, product.platform);
     const desc = topupOnly ? `${title} для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0,160) : productSeoDescription({
       title,
       platform: product.platform,
-      price: product.price_byn,
+      price: metadataPrice,
       isPreorder: product.is_preorder,
       description: product.description,
     });

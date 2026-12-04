@@ -62,3 +62,9 @@ test('JSON-LD retains protection against script injection', () => {
   assert.equal(encoded.includes('<'),false);
   assert.deepEqual(JSON.parse(encoded),value);
 });
+
+test('bad image URL cannot crash the entire product page', () => {
+  assert.equal(make({ image: 'https://[' }).offers.price,100);
+  assert.equal(make({ image: 'https://[' }).image,undefined);
+  assert.equal(make({ image: 'javascript:alert(1)' }).image,undefined);
+});
