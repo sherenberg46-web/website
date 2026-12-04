@@ -58,7 +58,7 @@ export function CookieConsent() {
       {ready && allowed.marketing && <MetaPixel />}
       {ready && (!choice || settingsOpen) && (
         <section aria-label="Настройки cookie"
-          className="fixed inset-x-3 bottom-[calc(var(--mobile-nav-h)_+_env(safe-area-inset-bottom)_+_12px)] z-[60] mx-auto max-w-xl rounded-xl border border-border bg-bg-card p-4 shadow-xl md:bottom-5 md:left-auto md:right-5">
+          className="fixed inset-x-3 bottom-[calc(var(--mobile-nav-h)_+_var(--pdp-cta-h,0px)_+_env(safe-area-inset-bottom)_+_12px)] max-h-[55dvh] overflow-y-auto z-[60] mx-auto max-w-xl rounded-xl border border-border bg-bg-card p-4 shadow-xl md:bottom-5 md:left-auto md:right-5">
           <h2 className="text-sm font-bold text-text-primary">{settingsOpen ? 'Настройки cookie' : 'Мы используем cookie'}</h2>
           <p className="mt-1 text-xs leading-relaxed text-text-secondary">
             Cookie помогают сделать магазин удобнее и улучшать его работу.

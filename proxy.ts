@@ -14,6 +14,8 @@ export function proxy(request: NextRequest) {
       const id = parseGameRouteId(platform);
       if (id === null) return notFound();
       return NextResponse.redirect(new URL(gamePath(id), request.url), 308);
+    } else if (!isPlatformSegment(platform) && platform !== 'ps4' && platform !== 'ps5') {
+      return notFound();
     }
   } catch (error) {
     if (error instanceof URIError) return notFound();

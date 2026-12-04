@@ -1,0 +1,25 @@
+name: SEO regression checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  seo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run test:seo
+      - run: npm run typecheck
+      - run: npm install --prefix "$RUNNER_TEMP/seo-browser" --no-package-lock playwright@1.57.0
+      - run: '"$RUNNER_TEMP/seo-browser/node_modules/.bin/playwright" install --with-deps chromium'
+      - run: PLAYWRIGHT_MODULE="$RUNNER_TEMP/seo-browser/node_modules/playwright/index.mjs" node tests/seo-preview.mjs
