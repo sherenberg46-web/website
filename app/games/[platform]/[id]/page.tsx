@@ -23,7 +23,7 @@ import { KeyFacts } from '@/components/products/KeyFacts';
 import { ProductFaq } from '@/components/products/ProductFaq';
 import { productFaq } from '@/lib/product-faq';
 import { productSeoDescription, productSeoTitle } from '@/lib/seo';
-import { canPublishDirectOffer, isTopupOnlyGame } from '@/lib/catalog-seo';
+import { buildProductJsonLd, isTopupOnlyGame } from '@/lib/catalog-seo';
 import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
@@ -61,7 +61,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // Заголовок и описание собираем коммерчески — см. lib/seo.ts. Раньше в
     // заголовке стояло голое название игры, а в описании — первые 160 знаков
     // сюжета из PS Store, где нет ни цены, ни того, что игру можно купить.
-    const topupOnly = isTopupOnlyGame(product, await getRegion());
+    // Indexable metadata follows the product's own region, not a visitor's cookie.
+    const topupOnly = isTopupOnlyGame(product, product.region === 'TR' ? 'TR' : 'UA');
     const seoTitle = topupOnly ? `${title} — PS Store Турция` : productSeoTitle(title, product.platform);
     const desc = topupOnly ? `${title} для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0,160) : productSeoDescription({
       title,
@@ -193,61 +194,12 @@ export default async function GamePage({ params }: Props) {
       ? cleanDescription.trim()
       : trGameBlocked ? `${product.title} для ${platformLabel} — покупка в турецком PS Store после пополнения кошелька PSN.` : `${product.title} для ${platformLabel} — цифровая игра для PlayStation. Быстрая доставка на аккаунт, оплата в BYN.`;
 
-  // Разметка товара для поисковиков.
-  //
-  // aggregateRating и review добавляем ТОЛЬКО когда есть настоящие отзывы,
-  // одобренные модератором (их отдаёт бэкенд, поле count). Никаких выдуманных
-  // счётчиков: раньше здесь стоял `reviewCount: 10` из головы, а придуманные
-  // отзывы в структурированных данных — прямое нарушение правил Google, за
-  // которое наказывают весь сайт. Нет отзывов — нет и блока: это законно,
-  // Google считает поля рекомендательными.
-  const ratingLd =
-    reviews.count > 0
-      ? {
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: reviews.average,
-            reviewCount: reviews.count,
-            bestRating: 5,
-            worstRating: 1,
-          },
-          review: reviews.items.slice(0, 20).map((r) => ({
-            '@type': 'Review',
-            author: { '@type': 'Person', name: r.author_name || 'Покупатель' },
-            reviewRating: {
-              '@type': 'Rating',
-              ratingValue: r.rating,
-              bestRating: 5,
-              worstRating: 1,
-            },
-            ...(r.text ? { reviewBody: r.text } : {}),
-            ...(r.created_at ? { datePublished: r.created_at.slice(0, 10) } : {}),
-          })),
-        }
-      : {};
-
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.title,
-    description: ldDescription,
-    image: imageUrl,
-    sku: String(product.id),
-    url: canonical,
-    brand: { '@type': 'Brand', name: 'PlayStation' },
-    ...(platforms.length ? { gamePlatform: platforms } : {}),
-    ...ratingLd,
-    ...(canPublishDirectOffer(product, region) ? { offers: {
-      '@type': 'Offer',
-      url: canonical,
-      price: product.price_byn,
-      priceCurrency: 'BYN',
-      availability: product.is_preorder
-        ? 'https://schema.org/PreOrder'
-        : 'https://schema.org/InStock',
-      seller: { '@type': 'Organization', name: 'GAME STORE' },
-    } } : {}),
-  };
+  // The offer must match the visible default edition and the purchase rules.
+  // If neither an offer nor real product reviews exist, omit only Product JSON-LD.
+  const jsonLd = buildProductJsonLd({
+    product, editions, region, reviews, canonical, description: ldDescription,
+    image: imageUrl, platforms,
+  });
 
   // Хлебные крошки: на странице они есть, но поисковик видит только разметку.
   // Из неё Google строит путь «gamesstore.by › Каталог › PlayStation › Игра»
@@ -265,10 +217,12 @@ export default async function GamePage({ params }: Props) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
-      />
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbsLd) }}

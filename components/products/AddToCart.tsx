@@ -17,32 +17,12 @@ import type { Product, CatalogEdition } from '@/lib/types';
 import type { Region } from '@/lib/region';
 import { PriceDisplay } from '@/components/ui/PriceDisplay';
 import { FitImage } from '@/components/ui/FitImage';
+import { editionPrice, isPriceUsable, productPriceForRegion } from '@/lib/catalog-seo';
 
 interface Props {
   product: Product;
   editions: CatalogEdition[];
   region: Region;
-}
-
-function editionPrice(ed: CatalogEdition, region: Region): number | null {
-  const p = region === 'TR' ? ed.price_byn_tr : ed.price_byn;
-  return p && p > 0 ? p : null;
-}
-
-/**
- * Можно ли показывать цену издания и давать его выбрать.
- *
- * Цена считается годной, только если сервер сумел сверить её с живым товаром
- * в каталоге либо администратор пометил её проверенной. Иначе это снимок из
- * game_editions, снятый при первом сканировании и с тех пор не обновлявшийся.
- * Такие цены годами расходились с действительностью: у Mortal Kombat 1 в
- * списке стояли 36 BYN с распродажи двухлетней давности.
- *
- * Поле необязательное: если бэкенд его не прислал (старая версия), ведём себя
- * как раньше и цену показываем.
- */
-function isPriceUsable(ed: CatalogEdition): boolean {
-  return ed.is_free || ed.price_confirmed !== false;
 }
 
 export function AddToCart({ product, editions, region }: Props) {
@@ -88,8 +68,7 @@ export function AddToCart({ product, editions, region }: Props) {
   // иначе его цена уйдёт в корзину и в заказ.
   const picked = idx >= 0 ? editions[idx] ?? null : null;
   const selected = picked && isPriceUsable(picked) ? picked : null;
-  const productPrice =
-    region === 'TR' ? product.price_byn_tr ?? product.price_byn : product.price_byn;
+  const productPrice = productPriceForRegion(product, region);
   const price = selected ? editionPrice(selected, region) ?? productPrice : productPrice;
   const discount = selected?.discount_pct ?? product.discount_pct;
   // Старая цена — существующей формулой (getOriginalPrice), новую логику не вводим.

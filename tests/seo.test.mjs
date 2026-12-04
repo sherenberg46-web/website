@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildProductJsonLd, initialProductPrice, catalogIndexing } from '../lib/catalog-seo.ts';
+import { jsonLd } from '../lib/json-ld.ts';
+
+const product = { id: 1, title: 'Example game', region: 'UA', product_type: 'game', price_byn: 100, price_byn_tr: 120, is_preorder: false };
+const noReviews = { count: 0, average: 0, items: [] };
+const input = { product, region: 'UA', editions: [], reviews: noReviews, canonical: 'https://www.gamesstore.by/games/ps/1', description: 'Game', image: '/images/cover.png', platforms: ['PS5'] };
+const make = (changes = {}) => buildProductJsonLd({ ...input, ...changes });
+
+test('ordinary UA game has a real BYN offer and absolute image', () => {
+  const schema = make();
+  assert.equal(schema.offers.price, 100);
+  assert.equal(schema.offers.priceCurrency, 'BYN');
+  assert.equal(schema.offers.availability, 'https://schema.org/InStock');
+  assert.equal(schema.image, 'https://www.gamesstore.by/images/cover.png');
+  assert.equal(schema.review, undefined);
+});
+test('preorder keeps PreOrder availability', () => {
+  assert.equal(make({ product: { ...product, is_preorder: true } }).offers.availability, 'https://schema.org/PreOrder');
+});
+test('TR game or DLC never invents a direct offer, even on UA cookie', () => {
+  for (const product_type of ['game','dlc']) {
+    assert.equal(make({ product: { ...product, region: 'TR', product_type } }), null);
+    assert.equal(make({ product: { ...product, product_type }, region: 'TR' }), null);
+  }
+});
+test('missing, free, negative, or invalid price without reviews emits no Product', () => {
+  for (const price_byn of [null, 0, -1, NaN, Infinity]) {
+    assert.equal(make({ product: { ...product, price_byn } }), null);
+  }
+});
+test('real approved product review permits review-only Product', () => {
+  const reviews = { count: 1, average: 5, items: [{ author_name: 'Customer', rating: 5, text: 'Great', created_at: '2026-12-01' }] };
+  const schema = make({ product: { ...product, region: 'TR' }, reviews });
+  assert.equal(schema.offers, undefined);
+  assert.equal(schema.aggregateRating.reviewCount, 1);
+  assert.equal(schema.review[0].reviewRating.ratingValue, 5);
+});
+test('invalid rating and empty review author cannot create an empty Product', () => {
+  assert.equal(make({ product: { ...product, price_byn: null }, reviews: { count: 1, average: 7, items: [{ author_name: '', rating: 5 }] } }), null);
+});
+test('price matches the initial linked, confirmed edition; unconfirmed editions ignored', () => {
+  const ed = { linked_product_id: 1, price_byn: 90, price_byn_tr: 110, is_free: false, price_confirmed: true };
+  assert.equal(initialProductPrice(product,[ed],'UA'),90);
+  assert.equal(make({ editions: [ed] }).offers.price,90);
+  assert.equal(make({ editions: [{ ...ed, price_confirmed: false }] }).offers.price,100);
+  assert.equal(make({ editions: [{ ...ed, linked_product_id: 2 }] }).offers.price,100);
+});
+test('TR subscription uses the displayed regional price', () => {
+  assert.equal(make({ product: { ...product, product_type: 'subscription' }, region: 'TR' }).offers.price,120);
+});
+test('catalog filter and pagination keep existing indexing policy', () => {
+  assert.deepEqual(catalogIndexing('/games',{},48),{page:1,canonical:'/games',noindex:false});
+  assert.equal(catalogIndexing('/games',{offset:'48'},48).canonical,'/games?offset=48');
+  assert.equal(catalogIndexing('/games',{search:'abc'},48).noindex,true);
+  assert.equal(catalogIndexing('/games',{offset:'NaN'},48).noindex,true);
+});
+test('JSON-LD retains protection against script injection', () => {
+  const value = { text: '</script><script>alert(1)</script>' };
+  const encoded = jsonLd(value);
+  assert.equal(encoded.includes('<'),false);
+  assert.deepEqual(JSON.parse(encoded),value);
+});

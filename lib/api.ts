@@ -99,7 +99,8 @@ export async function getSitemapCount(): Promise<number> {
   const res = await apiFetch<{ count: number }>('/products/sitemap/count', {
     revalidate: 3600,
   });
-  return res?.count ?? 0;
+  if (!Number.isSafeInteger(res?.count) || res.count < 0) throw new Error('Invalid sitemap count');
+  return res.count;
 }
 
 export async function getFeaturedProducts(limit = 10, region?: string): Promise<Product[]> {
