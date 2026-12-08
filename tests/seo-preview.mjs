@@ -29,6 +29,9 @@ const products = [
   { ...base, id:116, title:'PSN 1000 UAH', product_type:'topup' },
   { ...base, id:117, title:'Fixture Unknown subscription', product_type:'subscription' },
   { ...base, id:118, title:'Fixture TR duplicate', region:'TR', canonical_id:101 },
+  { ...base, id:99637, title:'Winx Club - Moonlight Quest', platform:'PS4', price_byn:145 },
+  { ...base, id:91967, title:'Стандартное издание EA SPORTS FC™ 27 для PS4 и PS5', platform:'PS4, PS5', price_byn:234 },
+  { ...base, id:88258, title:'Train Sim World® 6: Обновлённый маршрут Great Western Express', platform:'PS4, PS5', price_byn:111 },
 ];
 const edition = { id:201, linked_product_id:101, edition_name:'Standard', price_uah:900, price_try:450, price_byn:90, price_byn_tr:110, old_price_uah:null, old_price_try:null, discount_pct:0, platform:'PS5', ps_store_url:null, region:'UA', is_free:false, price_confirmed:true };
 const emptyReviews = { count:0, average:0, items:[] };
@@ -157,6 +160,24 @@ try{
     assert.ok(schemas(html).some(x=>x['@type']==='BreadcrumbList'));
     assert.match(html,new RegExp('<link[^>]+rel="canonical"[^>]+href="'+canonicalOrigin.replaceAll('.','\\.')+path+'"'));
   }
+  const organization=schemas(ua).find(x=>x['@type']==='OnlineStore');
+  assert.equal(organization.image,canonicalOrigin+'/og-cover.jpg');
+  assert.deepEqual(organization.hasMerchantReturnPolicy,{'@type':'MerchantReturnPolicy',merchantReturnLink:canonicalOrigin+'/refund'});
+  assert.equal((await get('/og-cover.jpg')).status,200);
+  assert.equal((await get('/refund')).status,200);
+  for(const [id,price,brand] of [[99637,145,'Balio Studio'],[91967,234,'EA Sports'],[88258,111,'Dovetail Games']]){
+    const response=await get('/games/ps/'+id);
+    assert.equal(response.status,200);
+    const html=await response.text();
+    const products=schemas(html).filter(x=>x['@type']==='Product');
+    assert.equal(products.length,1);
+    assert.equal(products[0].brand.name,brand);
+    assert.equal(products[0].offers.price,price);
+    assert.equal(products[0].offers.priceCurrency,'BYN');
+    assert.equal(products[0].review,undefined);
+    assert.equal(products[0].aggregateRating,undefined);
+  }
+  console.log('Merchant markup: organization image, refund link and all three reported Product fixtures passed');
   const duplicate=await get('/games/ps/118');
   assert.equal(duplicate.status,200);
   const duplicateHtml=await duplicate.text();
