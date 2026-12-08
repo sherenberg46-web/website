@@ -44,7 +44,12 @@ const mock = http.createServer(async (req,res) => {
   const send = (body,status=200) => {res.statusCode=status;res.end(JSON.stringify(body));};
   if(req.method==='OPTIONS'){res.statusCode=204;res.end();return;}
   if(path==='/products/sitemap/count')return send({count:10001});
-  if(path==='/products/sitemap')return send([{id:[101,102,104][Number(url.searchParams.get('offset')||0)/5000]??101,updated_at:'2026-12-01T00:00:00Z'}]);
+  if(path==='/products/sitemap'){
+    const offset=Number(url.searchParams.get('offset')||0);
+    if(offset===20000)return send({detail:'Temporary unavailable'},503);
+    if(offset>=15000)return send([]);
+    return send([{id:[101,109,104][offset/5000],platform:offset===5000?'Xbox':'PS5',updated_at:'2026-12-01T00:00:00Z'}]);
+  }
   if(path==='/products/count')return send({count:60});
   if(path==='/products/genres')return send(['Action']);
   if(path==='/store/reviews')return send(emptyReviews);
@@ -109,8 +114,15 @@ try{
     assert.ok(xml.includes(canonicalOrigin+'/sitemap/'+i+'.xml'));
     const part=await get('/sitemap/'+i+'.xml');
     assert.equal(part.status,200,'Existing sitemap part '+i);
-    assert.match(await part.text(),/<urlset/);
+    const partXml=await part.text();
+    assert.match(partXml,/<urlset/);
+    assert.ok(partXml.includes(canonicalOrigin+['/games/ps/101','/games/xbox/109','/games/ps/104'][i]));
+    assert.ok(!partXml.includes('/games/118'));
+    assert.ok(!partXml.includes('/games/ps/109'));
   }
+  assert.equal((await get('/sitemap/3.xml')).status,404);
+  assert.equal((await get('/sitemap/4.xml')).status,503);
+  assert.equal((await get('/sitemap/invalid.xml')).status,404);
   const uaRes=await get('/games/ps/101');
   assert.equal(uaRes.status,200);
   const ua=await uaRes.text();
