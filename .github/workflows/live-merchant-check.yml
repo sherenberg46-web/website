@@ -1,0 +1,66 @@
+name: Read-only merchant markup release check
+on:
+  push:
+    branches: [seo/live-merchant-check-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify public product and organization markup
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json, time
+          from html.parser import HTMLParser
+          import xml.etree.ElementTree as ET
+          site='https://www.gamesstore.by'
+          def fetch(path):
+              req=urllib.request.Request(site+path,headers={'User-Agent':'GameStore-SEO-Release-Check/1.0'})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  return r.status,r.read()
+          class Parser(HTMLParser):
+              def __init__(self):
+                  super().__init__();self.scripts=[];self.buf=None;self.canonical=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='script' and a.get('type')=='application/ld+json':self.buf=''
+                  if tag=='link' and a.get('rel')=='canonical':self.canonical.append(a.get('href'))
+              def handle_data(self,data):
+                  if self.buf is not None:self.buf+=data
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.buf is not None:
+                      self.scripts.append(self.buf);self.buf=None
+          def parse(body):
+              p=Parser();p.feed(body.decode('utf-8','replace'))
+              return p,[json.loads(s) for s in p.scripts]
+          # Allow a limited number of attempts while Railway switches versions.
+          for attempt in range(12):
+              try:
+                  status,body=fetch('/games/ps/91967')
+                  p,objs=parse(body)
+                  org=next(o for o in objs if o.get('@type')=='OnlineStore')
+                  if org.get('image')==site+'/og-cover.jpg' and org.get('hasMerchantReturnPolicy',{}).get('merchantReturnLink')==site+'/refund':break
+                  print('New organization markup not yet visible',attempt+1,flush=True)
+              except Exception as e: print('Release probe',attempt+1,str(e),flush=True)
+              time.sleep(6)
+          else: raise SystemExit('New markup not observed')
+          for id,brand in [(99637,'Balio Studio'),(91967,'EA Sports'),(88258,'Dovetail Games')]:
+              status,body=fetch('/games/ps/'+str(id))
+              p,objs=parse(body)
+              products=[o for o in objs if o.get('@type')=='Product']
+              assert status==200 and len(products)==1,(id,status,len(products))
+              item=products[0]
+              assert item.get('brand',{}).get('name')==brand,(id,item.get('brand'))
+              offer=item.get('offers',{})
+              assert isinstance(offer.get('price'),(int,float)) and offer['price']>0 and offer.get('priceCurrency')=='BYN',(id,offer)
+              assert p.canonical==[site+'/games/ps/'+str(id)],(id,p.canonical)
+              print('PRODUCT OK',id,brand,'price',offer['price'],'BYN',flush=True)
+          for path in ['/og-cover.jpg','/refund','/robots.txt','/sitemap-index.xml']:
+              status,body=fetch(path)
+              assert status==200 and body,(path,status)
+              if path.endswith('.xml'):ET.fromstring(body)
+              print('HTTP OK',path,status,flush=True)
+          print('LIVE MERCHANT CHECK PASSED',flush=True)
+          PY
