@@ -1,0 +1,67 @@
+name: Read-only product structured data validation
+on:
+  push:
+    branches: [seo/live-product-validation-2026-12-08]
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check actual HTML and public API for reported products
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json
+          from html.parser import HTMLParser
+          from collections import Counter
+          site='https://www.gamesstore.by'
+          api='https://tg-shop-production-1b03.up.railway.app/api/v1'
+          def fetch(url,ua,cookie=None):
+              h={'User-Agent':ua}
+              if cookie: h['Cookie']=cookie
+              with urllib.request.urlopen(urllib.request.Request(url,headers=h),timeout=25) as r:
+                  return r.status, r.geturl(), r.read().decode('utf-8','replace')
+          class Parser(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.scripts=[];self.current=None;self.micro=[];self.canonical=[]
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag=='script' and a.get('type')=='application/ld+json':self.current=''
+                  if 'itemscope' in a or 'itemtype' in a or 'itemprop' in a:self.micro.append((tag,{k:a[k] for k in ['itemtype','itemprop'] if k in a}))
+                  if tag=='link' and a.get('rel')=='canonical':self.canonical.append(a.get('href'))
+              def handle_endtag(self,tag):
+                  if tag=='script' and self.current is not None:
+                      self.scripts.append(self.current);self.current=None
+              def handle_data(self,d):
+                  if self.current is not None:self.current+=d
+          def walk(x):
+              if isinstance(x,dict):
+                  yield x
+                  for v in x.values():yield from walk(v)
+              elif isinstance(x,list):
+                  for v in x:yield from walk(v)
+          failures=[]
+          for id in [99637,91967,88258]:
+              try:
+                  _,_,raw=fetch(f'{api}/products/{id}','GameStore-SEO-Check/1.0')
+                  p=json.loads(raw)
+                  print('API',id,{k:p.get(k) for k in ['id','title','platform','region','product_type','brand','price_byn','price_byn_tr','canonical_id']})
+              except Exception as e:print('API unavailable',id,str(e))
+              for label,ua,cookie in [('google-mobile','Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',None),('browser','Mozilla/5.0','region=UA'),('TR','Mozilla/5.0','region=TR')]:
+                  status,url,html=fetch(f'{site}/games/ps/{id}',ua,cookie)
+                  h=Parser();h.feed(html)
+                  objs=[o for s in h.scripts for o in walk(json.loads(s))]
+                  products=[o for o in objs if 'Product' in ([o.get('@type')] if isinstance(o.get('@type'),str) else o.get('@type') or [])]
+                  print(id,label,'status',status,'canonical',h.canonical,'schema types',Counter(str(o.get('@type')) for o in objs if '@type' in o),'microdata',h.micro[:20])
+                  for o in products:
+                      print('PRODUCT',json.dumps({k:o.get(k) for k in ['name','sku','brand','offers','review','aggregateRating','url']},ensure_ascii=False))
+                      offers=o.get('offers') or []
+                      if isinstance(offers,dict):offers=[offers]
+                      if not offers and not o.get('review') and not o.get('aggregateRating'):failures.append((id,label,'missing required Product field'))
+                      for offer in offers:
+                          if offer.get('price') is None and not (offer.get('priceSpecification') or {}).get('price'):failures.append((id,label,'offer missing price'))
+                  if h.micro: print('Microdata requires separate review')
+          print('Required field failures:',failures)
+          assert not failures,failures
+          PY
