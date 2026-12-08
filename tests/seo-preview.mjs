@@ -16,6 +16,19 @@ const products = [
   { ...base, id:103, title:'Fixture unavailable', price_byn:null, price_byn_tr:null },
   { ...base, id:104, title:'Fixture preorder', is_preorder:true },
   { ...base, id:105, title:'Fixture TR reviewed', region:'TR' },
+  { ...base, id:106, title:'Grand Theft Auto VI' },
+  { ...base, id:107, title:'EA SPORTS™ UFC® 5' },
+  { ...base, id:108, title:'Assassin’s Creed® Shadows' },
+  { ...base, id:109, title:'Fixture Xbox game', platform:'Xbox Series X' },
+  { ...base, id:110, title:'Fixture Steam game', platform:'Steam' },
+  { ...base, id:111, title:'EA Play 12 месяцев', product_type:'subscription' },
+  { ...base, id:112, title:'PS Plus Deluxe', product_type:'subscription' },
+  { ...base, id:113, title:'Ubisoft+ Classics', product_type:'subscription' },
+  { ...base, id:114, title:'GTA+', product_type:'subscription' },
+  { ...base, id:115, title:'Xbox Game Pass Ultimate', product_type:'subscription', platform:'Xbox' },
+  { ...base, id:116, title:'PSN 1000 UAH', product_type:'topup' },
+  { ...base, id:117, title:'Fixture Unknown subscription', product_type:'subscription' },
+  { ...base, id:118, title:'Fixture TR duplicate', region:'TR', canonical_id:101 },
 ];
 const edition = { id:201, linked_product_id:101, edition_name:'Standard', price_uah:900, price_try:450, price_byn:90, price_byn_tr:110, old_price_uah:null, old_price_try:null, discount_pct:0, platform:'PS5', ps_store_url:null, region:'UA', is_free:false, price_confirmed:true };
 const emptyReviews = { count:0, average:0, items:[] };
@@ -105,6 +118,36 @@ try{
   assert.equal(productLd(ua).offers.priceCurrency,'BYN');
   assert.ok(ua.includes(canonicalOrigin+'/games/ps/101'));
   assert.ok(schemas(ua).some(x=>x['@type']==='BreadcrumbList'));
+  assert.equal(productLd(ua).brand.name,'PlayStation');
+  assert.ok(!ua.includes('Бренд: PlayStation'),'Platform fallback must not be presented as verified publisher');
+  for (const [id,platform,brand,visible] of [
+    [106,'ps','Rockstar Games',true],[107,'ps','EA Sports',true],[108,'ps','Ubisoft',true],
+    [109,'xbox','Xbox',false],[110,'steam','Steam',false],
+    [111,'ps','EA',true],[112,'ps','PlayStation',true],[113,'ps','Ubisoft',true],
+    [114,'ps','Rockstar Games',true],[115,'xbox','Xbox',true],[116,'ps','PlayStation',true],
+    [117,'ps',undefined,false]
+  ]) {
+    const path='/games/'+platform+'/'+id;
+    const res=await get(path);
+    assert.equal(res.status,200,path);
+    const html=await res.text();
+    const ld=productLd(html);
+    assert.ok(ld,'Product JSON-LD exists '+path);
+    assert.equal(ld.brand?.name,brand,'Brand '+path);
+    assert.equal(ld.offers.price,100,'Offer stays unchanged '+path);
+    assert.equal(ld.offers.priceCurrency,'BYN');
+    assert.equal(ld.aggregateRating,undefined);
+    assert.equal(ld.review,undefined);
+    assert.equal(html.includes('Бренд:'),visible,'Verified brand label '+path);
+    assert.ok(schemas(html).some(x=>x['@type']==='BreadcrumbList'));
+    assert.match(html,new RegExp('<link[^>]+rel="canonical"[^>]+href="'+canonicalOrigin.replaceAll('.','\\.')+path+'"'));
+  }
+  const duplicate=await get('/games/ps/118');
+  assert.equal(duplicate.status,200);
+  const duplicateHtml=await duplicate.text();
+  assert.match(duplicateHtml,/<link[^>]+rel="canonical"[^>]+href="https:\/\/www\.gamesstore\.by\/games\/ps\/101"/);
+  assert.equal(productLd(duplicateHtml),undefined);
+  console.log('Extended brand checks passed: 12 product pages, real HTML JSON-LD, visible brand labels, price invariants and regional duplicate canonical');
   const uaTr=await (await get('/games/ps/101','region=TR')).text();
   assert.equal(title(uaTr),title(ua));
   assert.equal(productLd(uaTr),undefined);
