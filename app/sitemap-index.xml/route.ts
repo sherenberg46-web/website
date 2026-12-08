@@ -2,13 +2,12 @@ import { getSitemapCount } from '@/lib/api';
 import { getSiteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
-const CHUNK = 5000;
-const xmlEscape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+import { SITEMAP_CHUNK, xmlEscape, sitemapUnavailable } from '@/lib/sitemap-utils';
 
 export async function GET() {
   try {
     const total = await getSitemapCount();
-    const chunks = Math.max(1, Math.ceil(total / CHUNK));
+    const chunks = Math.max(1, Math.ceil(total / SITEMAP_CHUNK));
     const siteUrl = getSiteUrl();
     const entries = Array.from({ length: chunks }, (_, i) =>
       `<sitemap><loc>${xmlEscape(`${siteUrl}/sitemap/${i}.xml`)}</loc></sitemap>`
@@ -18,6 +17,6 @@ export async function GET() {
     });
   } catch {
     // Do not report a partial/empty sitemap as successful during an API outage.
-    return new Response('Sitemap temporarily unavailable', { status: 503, headers: { 'Retry-After': '300', 'Cache-Control': 'no-store' } });
+    return sitemapUnavailable();
   }
 }
