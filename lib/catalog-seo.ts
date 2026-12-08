@@ -42,8 +42,71 @@ type ReviewData = {
   average: number;
   items: { author_name: string; rating: number; text: string; created_at: string }[];
 };
+type ProductBrandInput = { title: string; product_type?: string | null; brand?: string | null; platform?: string | null };
+
+// Conservative franchise matches. Extend only with confirmed product names.
+// Never use a broad publisher guess based on a single word inside a title.
+const GAME_BRANDS: readonly [RegExp, string][] = [
+  [/^(?:grand theft auto\b|gta\s*(?:[1-6]|iv|v|vi|online|san andreas|vice city|iii)\b|red dead redemption\b|red dead online\b|bully\b|l\.?\s*a\.?\s*noire\b)/i, 'Rockstar Games'],
+  [/^(?:ea\s+sports\b|ea\s+fc\b|fc\s+\d{2}\b|fifa\s+\d{2}\b|ufc\s+\d+\b|madden\s+nfl\b|nhl\s+\d{2}\b)/i, 'EA Sports'],
+  [/^(?:battlefield\b|need for speed\b|the sims\b|dragon age\b|mass effect\b|titanfall\b|dead space\b|star wars jedi\s*[:\-]?\s*(?:fallen order|survivor)\b)/i, 'EA'],
+  [/^(?:assassin['’]?\s*s\s+creed\b|assassins creed\b|far cry\b|tom clancy['’]?\s*s\b|watch\s*dogs\b|just dance\b|prince of persia\b|the crew\s+(?:2|motorfest)\b|rainbow six siege\b|ghost recon\b)/i, 'Ubisoft'],
+];
+
+function normalizedBrandTitle(title: string): string {
+  return title.replace(/[™®©]/g, '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+}
+
+/** Known product/service brands take precedence over the platform fallback. */
+export function verifiedProductBrand(product: ProductBrandInput): string | undefined {
+  const brand = typeof product.brand === 'string' ? product.brand.trim() : '';
+  if (brand) return brand;
+  const title = normalizedBrandTitle(product.title);
+  if (product.product_type === 'subscription') {
+    if (/^(?:PlayStation|PS)\s*Plus\b/i.test(title)) return 'PlayStation';
+    if (/^EA\s+Play\b/i.test(title)) return 'EA';
+    if (/^(?:Xbox\s+)?Game\s+Pass\b/i.test(title) || /^Xbox\s+Live\s+Gold\b/i.test(title)) return 'Xbox';
+    if (/^Ubisoft\s*(?:\+|Plus\b|Classics?\b)/i.test(title)) return 'Ubisoft';
+    if (/^(?:GTA|Grand Theft Auto)\s*\+/i.test(title)) return 'Rockstar Games';
+    return undefined;
+  }
+  if (product.product_type === 'topup' || product.product_type === 'key') {
+    if (/^(?:PlayStation\b|PSN\b|PS\s+Store\b)/i.test(title)) return 'PlayStation';
+    if (/^Xbox\b/i.test(title)) return 'Xbox';
+    if (/^Steam\b/i.test(title)) return 'Steam';
+  }
+  if (product.product_type === 'game' || product.product_type === 'dlc' || product.product_type === 'key') {
+    return GAME_BRANDS.find(([pattern]) => pattern.test(title))?.[1];
+  }
+  return undefined;
+}
+
+/** Owner-selected SEO fallback: use the storefront platform when a brand is unknown.
+ * This is not a verified publisher. Do not display the fallback as an actual publisher.
+ * Do not apply a console fallback to unrecognized subscriptions or unrelated platforms.
+ */
+export function productSeoBrand(product: ProductBrandInput, platforms: string[] = []): string | undefined {
+  const known = verifiedProductBrand(product);
+  if (known) return known;
+  if (product.product_type === 'subscription') return undefined;
+  if (!['game', 'dlc', 'topup', 'key'].includes(product.product_type ?? '')) return undefined;
+  const platform = [product.platform ?? '', ...platforms].join(' ').toLowerCase();
+  const xbox = /\bxbox\b/.test(platform);
+  const steam = /\b(?:steam|pc)\b/.test(platform);
+  const ps = /\b(?:ps[345]?|playstation\s*[345]?)\b/.test(platform);
+  // Mixed platform data does not identify one storefront unambiguously.
+  if (Number(xbox) + Number(steam) + Number(ps) > 1) return undefined;
+  if (xbox) return 'Xbox';
+  if (steam) return 'Steam';
+  if (ps) return 'PlayStation';
+  // Existing PlayStation catalog uses PS, PS4, PS5, or null for legacy games.
+  // Exclude unknown explicit platforms rather than assigning PlayStation to them.
+  if (!platform.trim() && (product.product_type === 'game' || product.product_type === 'dlc')) return 'PlayStation';
+  return undefined;
+}
+
 type ProductMarkupInput = {
-  product: PricedProduct & { title: string; region?: string | null; product_type?: string | null; is_preorder?: boolean | number | null };
+  product: PricedProduct & ProductBrandInput & { region?: string | null; is_preorder?: boolean | number | null };
   editions: PricedEdition[];
   region: string;
   reviews: ReviewData;
@@ -73,6 +136,7 @@ export function buildProductJsonLd({ product, editions, region, reviews, canonic
   const approved = reviews.count > 0 ? reviews.items.filter(r => validRating(r.rating) && r.author_name?.trim()).slice(0, 20) : [];
   if (!hasOffer && !hasAggregate && approved.length === 0) return null;
 
+  const brand = productSeoBrand(product, platforms);
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -81,6 +145,7 @@ export function buildProductJsonLd({ product, editions, region, reviews, canonic
     image: absoluteImage(image, canonical),
     sku: String(product.id),
     url: canonical,
+    ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
     ...(platforms.length ? { gamePlatform: platforms } : {}),
     ...(hasAggregate ? { aggregateRating: {
       '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1,

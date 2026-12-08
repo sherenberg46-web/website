@@ -23,7 +23,7 @@ import { KeyFacts } from '@/components/products/KeyFacts';
 import { ProductFaq } from '@/components/products/ProductFaq';
 import { productFaq } from '@/lib/product-faq';
 import { productSeoDescription, productSeoTitle } from '@/lib/seo';
-import { buildProductJsonLd, initialProductPrice, isTopupOnlyGame } from '@/lib/catalog-seo';
+import { buildProductJsonLd, initialProductPrice, isTopupOnlyGame, verifiedProductBrand } from '@/lib/catalog-seo';
 import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
@@ -198,6 +198,7 @@ export default async function GamePage({ params }: Props) {
 
   // The offer must match the visible default edition and the purchase rules.
   // If neither an offer nor real product reviews exist, omit only Product JSON-LD.
+  const brand = verifiedProductBrand(product);
   const jsonLd = buildProductJsonLd({
     product, editions, region, reviews, canonical, description: ldDescription,
     image: imageUrl, platforms,
@@ -291,6 +292,7 @@ export default async function GamePage({ params }: Props) {
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-text-primary">
               {product.title}
             </h1>
+            {brand && <p className="text-sm text-text-secondary">Бренд: {brand}</p>}
 
             {/* Мета — коротко: рейтинг и язык. Остальное — в «Характеристиках»,
                 чтобы не дублировать и не оттеснять цену вниз. */}
