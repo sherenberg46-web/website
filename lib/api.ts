@@ -86,18 +86,19 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
  */
 export interface SitemapEntry {
   id: number;
+  platform?: string | null;
   updated_at: string | null;
 }
 
 export async function getSitemapEntries(limit = 5000, offset = 0): Promise<SitemapEntry[]> {
   return apiFetch<SitemapEntry[]>(`/products/sitemap?limit=${limit}&offset=${offset}`, {
-    revalidate: 3600,
+    revalidate: 300,
   });
 }
 
 export async function getSitemapCount(): Promise<number> {
   const res = await apiFetch<{ count: number }>('/products/sitemap/count', {
-    revalidate: 3600,
+    revalidate: 300,
   });
   if (!Number.isSafeInteger(res?.count) || res.count < 0) throw new Error('Invalid sitemap count');
   return res.count;

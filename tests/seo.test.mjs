@@ -113,3 +113,15 @@ test('explicitly branded subscription names identify their own brand', () => {
   }
   assert.equal(make({ product: { ...product, title: 'Other subscription', product_type: 'subscription' } }).brand, undefined);
 });
+
+test('sitemap part names, escaping and temporary failures', async () => {
+  const { sitemapPartIndex, SITEMAP_CHUNK, xmlEscape, sitemapUnavailable } = await import('../lib/sitemap-utils.ts');
+  assert.equal(SITEMAP_CHUNK,5000);
+  assert.equal(sitemapPartIndex('0.xml'),0);
+  assert.equal(sitemapPartIndex('8.xml'),8);
+  for (const bad of ['-1.xml','01.xml','1','NaN.xml','999999999999999999.xml','1.xml.xml']) assert.equal(sitemapPartIndex(bad),null);
+  assert.equal(xmlEscape('a&b<c>"\''),'a&amp;b&lt;c&gt;&quot;&apos;');
+  const failure=sitemapUnavailable();
+  assert.equal(failure.status,503);
+  assert.equal(failure.headers.get('retry-after'),'300');
+});
