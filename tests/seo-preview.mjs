@@ -34,6 +34,7 @@ const edition = { id:201, linked_product_id:101, edition_name:'Standard', price_
 const emptyReviews = { count:0, average:0, items:[] };
 const approvedReviews = { count:1, average:5, items:[{id:1,author_name:'Fixture reviewer',rating:5,text:'Test review',created_at:'2026-12-01'}] };
 const orders = [];
+let failLastPart = true;
 const mock = http.createServer(async (req,res) => {
   const url = new URL(req.url,apiOrigin);
   const path = url.pathname.replace(/^\/api\/v1/,'');
@@ -46,7 +47,7 @@ const mock = http.createServer(async (req,res) => {
   if(path==='/products/sitemap/count')return send({count:10001});
   if(path==='/products/sitemap'){
     const offset=Number(url.searchParams.get('offset')||0);
-    if(offset===20000)return send({detail:'Temporary unavailable'},503);
+    if(offset===10000 && failLastPart){failLastPart=false;return send({detail:'Temporary unavailable'},503);}
     if(offset>=15000)return send([]);
     return send([{id:[101,109,104][offset/5000],platform:offset===5000?'Xbox':'PS5',updated_at:'2026-12-01T00:00:00Z'}]);
   }
@@ -110,6 +111,7 @@ try{
   assert.equal(index.status,200);
   const xml=await index.text();
   assert.equal([...xml.matchAll(/<loc>/g)].length,3);
+  assert.equal((await get('/sitemap/2.xml')).status,503,'Transient API failure must not become 404 or empty XML');
   for(let i=0;i<3;i++){
     assert.ok(xml.includes(canonicalOrigin+'/sitemap/'+i+'.xml'));
     const part=await get('/sitemap/'+i+'.xml');
@@ -121,7 +123,8 @@ try{
     assert.ok(!partXml.includes('/games/ps/109'));
   }
   assert.equal((await get('/sitemap/3.xml')).status,404);
-  assert.equal((await get('/sitemap/4.xml')).status,503);
+  assert.equal((await get('/sitemap/4.xml')).status,404);
+  assert.equal((await get('/sitemap/99999999.xml')).status,404);
   assert.equal((await get('/sitemap/invalid.xml')).status,404);
   const uaRes=await get('/games/ps/101');
   assert.equal(uaRes.status,200);
