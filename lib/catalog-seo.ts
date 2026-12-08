@@ -47,6 +47,9 @@ type ProductBrandInput = { title: string; product_type?: string | null; brand?: 
 // Conservative franchise matches. Extend only with confirmed product names.
 // Never use a broad publisher guess based on a single word inside a title.
 const GAME_BRANDS: readonly [RegExp, string][] = [
+  // Exact titles verified against the official PlayStation Store listings.
+  [/^winx club\s*[-–—:]\s*moonlight quest(?:\s|$)/i, 'Balio Studio'],
+  [/^train sim world\s*6\s*:\s*(?:great western express remastered route add-on|обновлённый маршрут great western express)(?:\s|$)/iu, 'Dovetail Games'],
   [/^(?:grand theft auto\b|gta\s*(?:[1-6]|iv|v|vi|online|san andreas|vice city|iii)\b|red dead redemption\b|red dead online\b|bully\b|l\.?\s*a\.?\s*noire\b)/i, 'Rockstar Games'],
   [/^(?:ea\s+sports\b|ea\s+fc\b|fc\s+\d{2}\b|fifa\s+\d{2}\b|ufc\s+\d+\b|madden\s+nfl\b|nhl\s+\d{2}\b)/i, 'EA Sports'],
   [/^(?:battlefield\b|need for speed\b|the sims\b|dragon age\b|mass effect\b|titanfall\b|dead space\b|star wars jedi\s*[:\-]?\s*(?:fallen order|survivor)\b)/i, 'EA'],
@@ -76,7 +79,9 @@ export function verifiedProductBrand(product: ProductBrandInput): string | undef
     if (/^Steam\b/i.test(title)) return 'Steam';
   }
   if (product.product_type === 'game' || product.product_type === 'dlc' || product.product_type === 'key') {
-    return GAME_BRANDS.find(([pattern]) => pattern.test(title))?.[1];
+    // Strip only explicit edition prefixes; don't search arbitrary substrings.
+    const gameTitle = title.replace(/^(?:(?:стандартное|расширенное|полное|золотое|премиальное|делюкс|окончательное)\s+издание|(?:standard|deluxe|ultimate|gold|premium|complete)\s+edition)\s*[:–—-]?\s+/iu, '');
+    return GAME_BRANDS.find(([pattern]) => pattern.test(gameTitle))?.[1];
   }
   return undefined;
 }
