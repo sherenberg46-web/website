@@ -68,3 +68,22 @@ test('bad image URL cannot crash the entire product page', () => {
   assert.equal(make({ image: 'https://[' }).image,undefined);
   assert.equal(make({ image: 'javascript:alert(1)' }).image,undefined);
 });
+
+
+test('verified product brand is published without changing price or offer', () => {
+  const schema = make({ product: { ...product, brand: '  Rockstar Games  ' } });
+  assert.deepEqual(schema.brand, { '@type': 'Brand', name: 'Rockstar Games' });
+  assert.equal(schema.offers.price, 100);
+});
+test('unknown game brand is not replaced with console or seller brand', () => {
+  for (const brand of [null, '', '   ']) {
+    assert.equal(make({ product: { ...product, brand } }).brand, undefined);
+  }
+  assert.equal(make({ product: { ...product, title: 'EA Play example game' } }).brand, undefined);
+});
+test('explicitly branded subscription names identify their own brand', () => {
+  for (const [title, brand] of [['PS Plus Deluxe', 'PlayStation'], ['EA Play 12 месяцев', 'EA'], ['Xbox Game Pass Ultimate', 'Xbox'], ['Ubisoft+ Classics', 'Ubisoft']]) {
+    assert.equal(make({ product: { ...product, title, product_type: 'subscription' } }).brand.name, brand);
+  }
+  assert.equal(make({ product: { ...product, title: 'Other subscription', product_type: 'subscription' } }).brand, undefined);
+});
