@@ -105,6 +105,12 @@ const organizationLd = {
   taxID: COMPANY.unp,
   url: SITE_URL,
   logo: `${SITE_URL}/logo.png`,
+  image: `${SITE_URL}/og-cover.jpg`,
+  // Link to actual digital-goods return terms; no invented universal return window.
+  hasMerchantReturnPolicy: {
+    '@type': 'MerchantReturnPolicy',
+    merchantReturnLink: `${SITE_URL}/refund`,
+  },
   description:
     'Цифровые игры PlayStation, подписки PS Plus и пополнение кошелька PSN для Беларуси.',
   address: {
