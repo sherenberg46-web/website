@@ -1,7 +1,7 @@
 name: Isolated SEO sitemap audit
 on:
   push:
-    branches: [seo/sitemap-index-audit-2026-12-08]
+    branches: [seo/sitemap-index-audit-2026-12-08, seo/merchant-markup-2026-12-08]
   workflow_dispatch:
 permissions:
   contents: read

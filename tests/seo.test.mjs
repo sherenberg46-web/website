@@ -125,3 +125,21 @@ test('sitemap part names, escaping and temporary failures', async () => {
   assert.equal(failure.status,503);
   assert.equal(failure.headers.get('retry-after'),'300');
 });
+
+test('reported product titles keep real offers and verified brand', () => {
+  for (const [id,title,price,brand] of [
+    [99637,'Winx Club - Moonlight Quest',145,'Balio Studio'],
+    [91967,'Стандартное издание EA SPORTS FC™ 27 для PS4 и PS5',234,'EA Sports'],
+    [88258,'Train Sim World® 6: Обновлённый маршрут Great Western Express',111,'Dovetail Games'],
+  ]) {
+    const schema=make({product:{...product,id,title,price_byn:price,platform:'PS4, PS5'}});
+    assert.equal(schema.brand.name,brand);
+    assert.equal(schema.offers.price,price);
+    assert.equal(schema.offers.priceCurrency,'BYN');
+    assert.equal(schema.review,undefined);
+    assert.equal(schema.aggregateRating,undefined);
+  }
+  assert.equal(make({product:{...product,title:'Deluxe Edition EA SPORTS FC 27'}}).brand.name,'EA Sports');
+  assert.equal(make({product:{...product,title:'A guide to EA SPORTS FC 27'}}).brand.name,'PlayStation');
+  assert.equal(make({product:{...product,title:'Стандартное издание EA SPORTS FC 27',brand:'Verified brand'}}).brand.name,'Verified brand');
+});
