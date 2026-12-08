@@ -65,6 +65,8 @@ export interface DlcItem {
 }
 
 export interface Product {
+  /** Actual product brand from verified catalog metadata, when available. */
+  brand?: string | null;
   id: number;
   category_id: number;
   title: string;
