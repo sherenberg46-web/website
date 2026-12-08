@@ -75,11 +75,37 @@ test('verified product brand is published without changing price or offer', () =
   assert.deepEqual(schema.brand, { '@type': 'Brand', name: 'Rockstar Games' });
   assert.equal(schema.offers.price, 100);
 });
-test('unknown game brand is not replaced with console or seller brand', () => {
+test('unknown PS game uses PlayStation fallback; unrelated platforms do not', () => {
   for (const brand of [null, '', '   ']) {
-    assert.equal(make({ product: { ...product, brand } }).brand, undefined);
+    assert.equal(make({ product: { ...product, brand } }).brand.name, 'PlayStation');
   }
-  assert.equal(make({ product: { ...product, title: 'EA Play example game' } }).brand, undefined);
+  assert.equal(make({ product: { ...product, platform: 'Xbox Series X' }, platforms: ['Xbox Series X'] }).brand.name, 'Xbox');
+  assert.equal(make({ product: { ...product, platform: 'Steam' }, platforms: ['Steam'] }).brand.name, 'Steam');
+  assert.equal(make({ product: { ...product, platform: 'PC' }, platforms: ['PC'] }).brand.name, 'Steam');
+  assert.equal(make({ product: { ...product, platform: 'Nintendo Switch' }, platforms: ['Nintendo Switch'] }).brand, undefined);
+  assert.equal(make({ product: { ...product, platform: 'Xbox' }, platforms: ['PS5'] }).brand, undefined);
+  assert.equal(make({ platforms: [] }).brand.name, 'PlayStation');
+});
+test('known franchises override PlayStation, Xbox and Steam fallback', () => {
+  for (const [title, brand] of [
+    ['Grand Theft Auto VI', 'Rockstar Games'], ['GTA V', 'Rockstar Games'], ['Red Dead Redemption 2', 'Rockstar Games'],
+    ['EA SPORTS™ UFC® 5', 'EA Sports'], ['UFC 5', 'EA Sports'], ['EA SPORTS FC 27', 'EA Sports'],
+    ['Battlefield 6', 'EA'], ['Need for Speed™ Unbound', 'EA'],
+    ['Assassin’s Creed® Shadows', 'Ubisoft'], ['Far Cry 6', 'Ubisoft'], ['Watch Dogs 2', 'Ubisoft']
+  ]) {
+    for (const platform of ['PS5','Xbox','Steam']) {
+      assert.equal(make({ product: { ...product, title, platform }, platforms: [platform] }).brand.name, brand);
+    }
+  }
+  assert.equal(make({ product: { ...product, title: 'EA Play example game' } }).brand.name, 'PlayStation');
+  assert.equal(make({ product: { ...product, title: 'Grand Theft Auto VI', brand: 'Verified brand' } }).brand.name, 'Verified brand');
+});
+test('store wallet cards use their own brand; unknown subscription is not a PS game', () => {
+  for (const [title, brand] of [['PSN 1000 UAH','PlayStation'], ['Xbox Gift Card','Xbox'], ['Steam Wallet','Steam']]) {
+    assert.equal(make({ product: { ...product, title, product_type: 'topup' }, platforms: [] }).brand.name, brand);
+  }
+  assert.equal(make({ product: { ...product, title: 'GTA+', product_type: 'subscription' } }).brand.name, 'Rockstar Games');
+  assert.equal(make({ product: { ...product, title: 'Unknown subscription', product_type: 'subscription' } }).brand, undefined);
 });
 test('explicitly branded subscription names identify their own brand', () => {
   for (const [title, brand] of [['PS Plus Deluxe', 'PlayStation'], ['EA Play 12 месяцев', 'EA'], ['Xbox Game Pass Ultimate', 'Xbox'], ['Ubisoft+ Classics', 'Ubisoft']]) {
