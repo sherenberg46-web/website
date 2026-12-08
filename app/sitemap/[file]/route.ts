@@ -1,4 +1,4 @@
-import { getSitemapEntries } from '@/lib/api';
+import { getSitemapCount, getSitemapEntries } from '@/lib/api';
 import { getSiteUrl } from '@/lib/site-url';
 import { gamePath } from '@/lib/product-url';
 import { guides } from '../../guides/guides-data';
@@ -50,9 +50,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   const index = sitemapPartIndex((await params).file);
   if (index === null) return new Response('Not found', { status: 404 });
   try {
-    const rows = await getSitemapEntries(SITEMAP_CHUNK, index * SITEMAP_CHUNK);
+    const count = await getSitemapCount();
+    const chunks = Math.max(1, Math.ceil(count / SITEMAP_CHUNK));
+    if (index >= chunks) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    const rows = count === 0 ? [] : await getSitemapEntries(SITEMAP_CHUNK, index * SITEMAP_CHUNK);
     if (!Array.isArray(rows) || rows.length > SITEMAP_CHUNK) throw new Error('Invalid sitemap entries');
-    if (index !== 0 && rows.length === 0) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    if (count > 0 && rows.length === 0) return sitemapUnavailable();
     const siteUrl = getSiteUrl();
     const seen = new Set<number>();
     const products = rows.map(row => {
