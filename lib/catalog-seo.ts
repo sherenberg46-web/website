@@ -42,8 +42,24 @@ type ReviewData = {
   average: number;
   items: { author_name: string; rating: number; text: string; created_at: string }[];
 };
+type ProductBrandInput = { title: string; product_type?: string | null; brand?: string | null };
+
+/** Only publish an actual product brand, never infer it from the console or seller. */
+export function verifiedProductBrand(product: ProductBrandInput): string | undefined {
+  const brand = typeof product.brand === 'string' ? product.brand.trim() : '';
+  if (brand) return brand;
+  // The service's own brand is explicitly present in these subscription names.
+  if (product.product_type !== 'subscription') return undefined;
+  const title = product.title.normalize('NFKC').trim();
+  if (/^(?:PlayStation|PS)\s*Plus\b/i.test(title)) return 'PlayStation';
+  if (/^EA\s+Play\b/i.test(title)) return 'EA';
+  if (/^(?:Xbox\s+)?Game\s+Pass\b/i.test(title)) return 'Xbox';
+  if (/^Ubisoft\s*\+/i.test(title)) return 'Ubisoft';
+  return undefined;
+}
+
 type ProductMarkupInput = {
-  product: PricedProduct & { title: string; region?: string | null; product_type?: string | null; is_preorder?: boolean | number | null };
+  product: PricedProduct & ProductBrandInput & { region?: string | null; is_preorder?: boolean | number | null };
   editions: PricedEdition[];
   region: string;
   reviews: ReviewData;
@@ -73,6 +89,7 @@ export function buildProductJsonLd({ product, editions, region, reviews, canonic
   const approved = reviews.count > 0 ? reviews.items.filter(r => validRating(r.rating) && r.author_name?.trim()).slice(0, 20) : [];
   if (!hasOffer && !hasAggregate && approved.length === 0) return null;
 
+  const brand = verifiedProductBrand(product);
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -81,6 +98,7 @@ export function buildProductJsonLd({ product, editions, region, reviews, canonic
     image: absoluteImage(image, canonical),
     sku: String(product.id),
     url: canonical,
+    ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
     ...(platforms.length ? { gamePlatform: platforms } : {}),
     ...(hasAggregate ? { aggregateRating: {
       '@type': 'AggregateRating', ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1,
