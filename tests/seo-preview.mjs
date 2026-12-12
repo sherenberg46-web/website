@@ -286,8 +286,8 @@ try{
   const desk=await desktop.newPage();
   await desk.goto(origin+'/games/ps/101',{waitUntil:'domcontentloaded'});
   await desk.getByRole('button',{name:'Отклонить все',exact:true}).click();
-  await desk.locator('button[aria-label="Добавить в корзину"]').click();
-  await desk.locator('button[aria-label="Оформить заказ"]').click();
+  await desk.getByRole('button',{name:/^Купить за/}).click();
+  await desk.getByRole('button',{name:'Оформить заказ',exact:true}).click();
   await desk.waitForURL('**/cart');
   await desk.locator('#of-name').fill('Тестовый покупатель');
   await desk.getByRole('button',{name:'Viber',exact:true}).click();
