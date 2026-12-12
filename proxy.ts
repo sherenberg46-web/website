@@ -1,30 +1,24 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { gamePath, isPlatformSegment, parseGameRouteId } from '@/lib/product-url';
+
+const pages = new Set(['/games/ps/90665', '/games/ps/90666']);
+const home = '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GTA VI: тест карточек</title><body style="font:18px system-ui;margin:3rem auto;max-width:32rem;padding:0 1rem"><h1>GTA VI: тест карточек</h1><p>Только просмотр. Заказы отключены.</p><ul><li><a href="/games/ps/90665">Standard Edition</a></li><li><a href="/games/ps/90666">Ultimate Edition</a></li></ul></body></html>';
 
 export function proxy(request: NextRequest) {
-  const [, , platformSegment, idSegment] = request.nextUrl.pathname.split('/');
-  const notFound = () => NextResponse.rewrite(new URL('/404', request.url), { status: 404 });
-
-  try {
-    const platform = decodeURIComponent(platformSegment);
-    if (idSegment) {
-      const id = parseGameRouteId(decodeURIComponent(idSegment));
-      if (!isPlatformSegment(platform) || id === null) return notFound();
-    } else if (/^\d+$/.test(platform)) {
-      const id = parseGameRouteId(platform);
-      if (id === null) return notFound();
-      return NextResponse.redirect(new URL(gamePath(id), request.url), 308);
-    } else if (!isPlatformSegment(platform) && platform !== 'ps4' && platform !== 'ps5') {
-      return notFound();
-    }
-  } catch (error) {
-    if (error instanceof URIError) return notFound();
-    throw error;
+  const path = request.nextUrl.pathname;
+  const headers = {
+    'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    'Content-Security-Policy': "connect-src 'self'; form-action 'none'",
+  };
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new NextResponse(null, { status: 405, headers });
   }
-
-  return NextResponse.next();
+  if (path === '/') {
+    return new NextResponse(home, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
+  }
+  if (pages.has(path) || /^\/(?:_next\/(?:static|image)|images|fonts)\//.test(path) || path === '/_next/image' || path === '/favicon.ico' || path === '/placeholder.png') {
+    const response = NextResponse.next();
+    for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
+    return response;
+  }
+  return new NextResponse('Страница недоступна в тестовой версии.', { status: 404, headers });
 }
-
-export const config = {
-  matcher: ['/games/:platform', '/games/:platform/:id'],
-};

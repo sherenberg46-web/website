@@ -330,7 +330,7 @@ export default async function GamePage({ params }: Props) {
             {trGameBlocked ? (
               <TrTopupOffer priceTry={product.price_try} />
             ) : (
-              <AddToCart product={product} editions={editions} region={region} />
+              <AddToCart product={product} editions={editions} region={region} previewOnly />
             )}
 
             {/* Ключевые характеристики — компактный accordion (на десктопе

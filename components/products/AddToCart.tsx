@@ -23,9 +23,10 @@ interface Props {
   product: Product;
   editions: CatalogEdition[];
   region: Region;
+  previewOnly?: boolean;
 }
 
-export function AddToCart({ product, editions, region }: Props) {
+export function AddToCart({ product, editions, region, previewOnly }: Props) {
   // По умолчанию выбираем издание, которое и есть этот товар. Если такой связи
   // нет — не выбираем НИЧЕГО и показываем цену самого товара.
   //
@@ -373,8 +374,8 @@ export function AddToCart({ product, editions, region }: Props) {
       <div className="flex gap-3">
         <button
           type="button"
-          onClick={handleAdd}
-          disabled={!price && !inCart}
+          onClick={previewOnly ? undefined : handleAdd}
+          disabled={previewOnly || (!price && !inCart)}
           className={clsx(
             'btn flex-1',
             'btn-primary'
@@ -463,8 +464,8 @@ export function AddToCart({ product, editions, region }: Props) {
         </div>
         <button
           type="button"
-          onClick={handleAdd}
-          disabled={!price && !inCart}
+          onClick={previewOnly ? undefined : handleAdd}
+          disabled={previewOnly || (!price && !inCart)}
           aria-label={inCart ? 'Оформить заказ' : 'Добавить в корзину'}
           className="btn btn-sm shrink-0 px-3 btn-primary"
         >
