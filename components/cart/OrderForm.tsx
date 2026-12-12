@@ -19,7 +19,7 @@ import {
   earnPoints, formatSum, pluralPoints, pointsToByn, spendLimit, useSiteLoyalty,
 } from '@/lib/site-auth';
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
-import { CheckCircle, ExternalLink, Loader2, Phone, MessageCircle } from 'lucide-react';
+import { CheckCircle, ExternalLink, Loader2, Phone, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
 
 type Status = 'idle' | 'loading' | 'success' | 'error' | 'fallback';
@@ -50,21 +50,11 @@ export function OrderForm({ onOrdered }: Props) {
 
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
-  const [channel, setChannel] = useState<'phone' | 'messenger' | null>(null);
-  const [messenger, setMessenger] = useState<'telegram' | 'viber' | null>(null);
-  const method: ContactMethod | null = channel === 'phone' ? 'phone' : channel === 'messenger' ? messenger : null;
+  const [method, setMethod] = useState<ContactMethod>('phone');
 
-  function chooseContact(next: 'phone' | 'messenger') {
-    if (channel === next) return;
-    setChannel(next);
-    setMessenger(null);
-    setContact('');
-    setContactTouched(false);
-  }
-
-  function chooseMessenger(next: 'telegram' | 'viber') {
-    if (messenger === next) return;
-    setMessenger(next);
+  function chooseContact(next: ContactMethod) {
+    if (method === next) return;
+    setMethod(next);
     setContact('');
     setContactTouched(false);
   }
@@ -325,7 +315,7 @@ export function OrderForm({ onOrdered }: Props) {
   const submitHint = !nameOk
     ? 'Укажите имя'
     : !contactCheck.ok
-      ? !method ? 'Выберите способ связи' : method === 'telegram' ? 'Укажите ник Telegram' : 'Укажите номер телефона'
+      ? method === 'telegram' ? 'Укажите ник Telegram' : 'Укажите номер телефона'
       : needsPsAccount && hasAccount === null
         ? 'Выберите: есть аккаунт или нужен новый'
         : needsPsAccount && hasAccount && !psEmail.trim()
@@ -346,7 +336,7 @@ export function OrderForm({ onOrdered }: Props) {
       el.style.removeProperty('--pdp-cta-h');
       return;
     }
-    el.style.setProperty('--pdp-cta-h', '4.5rem');
+    el.style.setProperty('--pdp-cta-h', '5rem');
     return () => {
       el.style.removeProperty('--pdp-cta-h');
     };
@@ -536,15 +526,11 @@ export function OrderForm({ onOrdered }: Props) {
 
   return (
     <>
-      <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-6">
+      <form id={FORM_ID} onSubmit={handleSubmit} className="space-y-4">
         <h2 className="text-lg font-bold">Оформление заказа</h2>
 
         {/* Контакты */}
-        <div className="space-y-4">
-          <p className="text-2xs font-semibold uppercase tracking-wider text-text-secondary">
-            Контакты
-          </p>
-
+        <div className="space-y-3">
           <div>
             <label htmlFor="of-name" className="mb-1.5 block text-sm font-medium text-text-secondary">
               Ваше имя <span className="text-accent">*</span>
@@ -571,47 +557,36 @@ export function OrderForm({ onOrdered }: Props) {
           </div>
 
           <fieldset className="space-y-2.5">
-            <legend className="mb-1.5 block text-sm font-medium text-text-secondary">Удобный способ связи <span className="text-accent">*</span></legend>
-            <div className="grid grid-cols-2 gap-2">
-              {([{id:'phone',label:'Звонок по телефону'},{id:'messenger',label:'Мессенджер'}] as const).map(option => (
-                <button key={option.id} type="button" aria-pressed={channel === option.id} onClick={() => chooseContact(option.id)}
-                  className={clsx('min-h-[48px] rounded-lg border px-2 py-2 text-sm font-medium transition-colors flex items-center justify-center gap-2',channel === option.id ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg-card text-text-secondary')}>
-                  {option.id === 'phone' ? <Phone aria-hidden="true" className="w-5 h-5 shrink-0" /> : <MessageCircle aria-hidden="true" className="w-5 h-5 shrink-0" />}
-                  <span>{option.label}</span>
+            <legend className="mb-1.5 block text-sm font-medium text-text-secondary">Способ связи <span className="text-accent">*</span></legend>
+            <div className="grid grid-cols-3 gap-2">
+              {([{ id: 'phone', label: 'Телефон' }, { id: 'telegram', label: 'Telegram' }, { id: 'viber', label: 'Viber' }] as const).map(option => (
+                <button key={option.id} type="button" aria-pressed={method === option.id} onClick={() => chooseContact(option.id)}
+                  className={clsx('flex min-h-[44px] items-center justify-center gap-1.5 rounded-control border px-1 py-2 text-sm font-medium transition-colors', method === option.id ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-surface-2 text-text-secondary')}>
+                  {option.id === 'phone' ? <Phone aria-hidden="true" className="hidden h-4 w-4 shrink-0 min-[380px]:block" /> : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={`/images/contact/${option.id}.svg`} alt="" width={16} height={16} className="hidden h-4 w-4 shrink-0 min-[380px]:block" />
+                  )}
+                  {option.label}
                 </button>
               ))}
             </div>
-            {channel === 'messenger' && (
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Выберите мессенджер">
-                {([{id:'telegram',label:'Telegram'},{id:'viber',label:'Viber'}] as const).map(option => (
-                  <button key={option.id} type="button" aria-pressed={messenger === option.id} onClick={() => chooseMessenger(option.id)}
-                    className={clsx('min-h-[48px] rounded-lg border px-2 py-2 text-sm font-medium transition-colors flex items-center justify-center gap-2',messenger === option.id ? 'border-accent bg-accent/10 text-accent' : 'border-border bg-bg-card text-text-secondary')}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={`/images/contact/${option.id}.svg`} alt="" width={24} height={24} className="w-6 h-6 shrink-0" />
-                    <span>{option.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {method && (
-              <div>
-                <label htmlFor="of-contact" className="mb-1.5 block text-sm font-medium text-text-secondary">
-                  {method === 'telegram' ? 'Ник в Telegram' : method === 'viber' ? 'Номер телефона в Viber' : 'Номер телефона'} <span className="text-accent">*</span>
-                </label>
-                <input id="of-contact" type={method === 'telegram' ? 'text' : 'tel'}
-                  autoComplete={method === 'telegram' ? 'off' : 'tel'}
-                  autoCapitalize="none" value={contact} onChange={e => setContact(e.target.value)}
-                  onBlur={() => setContactTouched(true)} required
-                  placeholder={method === 'telegram' ? '@username' : '+375XXXXXXXXX'}
-                  aria-invalid={!!contactError} aria-describedby="of-contact-hint"
-                  className={clsx(inputBase,contactError ? 'border-red-400/60 focus:border-red-400' : 'border-border focus:border-accent/50')} />
-                <p id="of-contact-hint" className="mt-1 text-xs" aria-live="polite">
-                  {contactError ? <span className="text-red-400">{contactError}</span> :
-                    contactCheck.ok ? <span className="text-accent">{CONTACT_LABELS[method]}: {contactCheck.normalized}</span> :
-                    <span className="text-text-secondary">{method === 'telegram' ? 'Менеджер напишет вам в Telegram. Можно указать ссылку на профиль.' : method === 'viber' ? 'Укажите номер, на который зарегистрирован Viber.' : 'Менеджер позвонит вам по этому номеру.'}</span>}
-                </p>
-              </div>
-            )}
+            <div>
+              <label htmlFor="of-contact" className="mb-1.5 block text-sm font-medium text-text-secondary">
+                {method === 'telegram' ? 'Ник в Telegram' : method === 'viber' ? 'Номер телефона в Viber' : 'Номер телефона'} <span className="text-accent">*</span>
+              </label>
+              <input id="of-contact" type={method === 'telegram' ? 'text' : 'tel'}
+                autoComplete={method === 'telegram' ? 'off' : 'tel'}
+                autoCapitalize="none" value={contact} onChange={e => setContact(e.target.value)}
+                onBlur={() => setContactTouched(true)} required
+                placeholder={method === 'telegram' ? '@username' : '+375XXXXXXXXX'}
+                aria-invalid={!!contactError} aria-describedby="of-contact-hint"
+                className={clsx(inputBase,contactError ? 'border-red-400/60 focus:border-red-400' : 'border-border focus:border-accent/50')} />
+              <p id="of-contact-hint" className="mt-1 text-xs" aria-live="polite">
+                {contactError ? <span className="text-red-400">{contactError}</span> :
+                  contactCheck.ok ? <span className="text-accent">{CONTACT_LABELS[method]}: {contactCheck.normalized}</span> :
+                  <span className="text-text-secondary">{method === 'telegram' ? 'Менеджер напишет вам в Telegram. Можно указать ссылку на профиль.' : method === 'viber' ? 'Укажите номер, на который зарегистрирован Viber.' : 'Менеджер позвонит вам по этому номеру.'}</span>}
+              </p>
+            </div>
           </fieldset>
         </div>
 
@@ -628,8 +603,8 @@ export function OrderForm({ onOrdered }: Props) {
             className="grid grid-cols-2 gap-2"
           >
             {[
-              { value: true, label: 'У меня есть аккаунт' },
-              { value: false, label: 'Нужен новый аккаунт' },
+              { value: false, label: 'Нужен новый' },
+              { value: true, label: 'Свой аккаунт' },
             ].map((o) => (
               <label key={String(o.value)} className="cursor-pointer">
                 <input
@@ -666,15 +641,14 @@ export function OrderForm({ onOrdered }: Props) {
                 />
               </div>
               <p className="rounded-control border border-border bg-surface-2 px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
-                Пароль вводить здесь не нужно. Данные для входа в аккаунт вы передадите
-                менеджеру в переписке уже после оформления заказа.
+                Пароль здесь не нужен.
               </p>
             </div>
           )}
 
           {hasAccount === false && (
-            <p className="rounded-control border border-border bg-surface-2 px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
-              Создадим для вас новый аккаунт и передадим данные вместе с игрой.
+            <p className="text-xs text-text-secondary">
+              Создадим аккаунт и передадим данные вместе с игрой.
             </p>
           )}
         </div>
@@ -755,137 +729,147 @@ export function OrderForm({ onOrdered }: Props) {
           </div>
         )}
 
-        {/* Баллы лояльности */}
-        <div className="space-y-3 border-t border-border pt-5">
-          <p className="text-2xs font-semibold uppercase tracking-wider text-text-secondary">
-            Баллы
-          </p>
-          {!tgUser ? (
-            <div className="rounded-card border border-accent/30 bg-surface-2 p-4">
-              <p className="mb-3 text-sm leading-relaxed text-text-primary">
-                Войдите через Telegram —{' '}
-                {pointsEarn > 0
-                  ? `получите +${pointsEarn} ${pluralPoints(pointsEarn)} за этот заказ`
-                  : 'копите баллы за покупки'}
-                . Новым клиентам — 50 стартовых баллов. Баланс общий с нашим ботом.
-              </p>
-              <TelegramLoginButton />
-            </div>
-          ) : loyalty ? (
-            <div className="rounded-card border border-border bg-surface-2 p-4 text-sm">
-              <p>
-                У вас <b>{loyalty.balance} {pluralPoints(loyalty.balance)}</b>
-                <span className="text-text-secondary"> = {pointsToByn(loyalty.balance, perByn)} BYN</span>
-              </p>
-              {pointsLimit > 0 && (
-                <label className="mt-3 flex cursor-pointer items-start gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={usePoints}
-                    onChange={(e) => setUsePoints(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
-                  />
-                  <span>
-                    Списать {pointsLimit} {pluralPoints(pointsLimit)} (−{pointsToByn(pointsLimit, perByn)} BYN)
-                  </span>
-                </label>
-              )}
-              {usePoints && promoCode && (
-                <p className="mt-2 text-xs text-text-secondary">
-                  Промокод не применяется вместе с баллами
-                </p>
-              )}
-              {welcomeLocked && (
-                <p className="mt-2 text-xs text-text-secondary">
-                  Стартовые {loyalty.welcome_left} {pluralPoints(loyalty.welcome_left)} можно потратить в
-                  заказе от {loyalty.welcome_min_order_byn} BYN
-                </p>
-              )}
-              {pointsEarn > 0 && (
-                <p className="mt-2 text-xs text-accent">
-                  За этот заказ начислим +{pointsEarn} {pluralPoints(pointsEarn)} после оплаты
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="text-sm text-text-secondary">Загружаем баланс…</p>
-          )}
-        </div>
-
-        {/* Промокод и комментарий */}
-        <div className="space-y-4 border-t border-border pt-5">
-          <p className="text-2xs font-semibold uppercase tracking-wider text-text-secondary">
-            Промокод и комментарий
-          </p>
-
-          <div>
-            <label
-              htmlFor="of-promo"
-              className="mb-1.5 block text-sm font-medium text-text-secondary"
-            >
-              Промокод
-            </label>
-            <input
-              id="of-promo"
-              type="text"
-              value={promo}
-              onChange={(e) => setPromo(e.target.value.toUpperCase())}
-              disabled={usePoints}
-              placeholder={usePoints ? 'Недоступен: вы списываете баллы' : 'Если есть'}
-              aria-describedby="of-promo-hint"
-              className={clsx(inputBase, 'border-border focus:border-accent/50')}
-            />
-            <p id="of-promo-hint" className="mt-1 text-xs" aria-live="polite">
-              {promoState.status === 'idle' && !promoCode && (plus5Active() || level5Active()) && (
-                <span className="text-text-secondary">
-                  {plus5Active() && (
-                    <>
-                      <span className="font-semibold text-accent">PLUS5</span> — скидка 5 % на
-                      первую покупку.{' '}
-                    </>
-                  )}
-                  {level5Active() && (
-                    <>
-                      <span className="font-semibold text-accent">LEVEL5</span> — скидка 5 % на
-                      игры до 4 сентября
-                    </>
-                  )}
-                </span>
-              )}
-              {promoState.status !== 'idle' && (
-                <span
-                  className={
-                    promoState.status === 'ok' ? 'text-accent' : 'text-text-secondary'
-                  }
+        <div className="space-y-2 border-t border-border pt-3">
+          <details className="group rounded-control border border-border bg-surface-2">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <span>Промокод или баллы</span>
+              <span className="ml-auto text-right text-xs text-accent" aria-live="polite">
+                {pointsUsed > 0
+                  ? `−${formatSum(pointsUsed / perByn)} BYN`
+                  : discount > 0
+                    ? `−${formatSum(discount)} BYN`
+                    : promoState.status === 'bad'
+                      ? 'Код не применён'
+                      : promoState.status === 'checking' ? 'Проверяем…' : ''}
+              </span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-text-secondary group-open:rotate-180" />
+            </summary>
+            <div className="space-y-3 border-t border-border p-3">
+              <div>
+                <label
+                  htmlFor="of-promo"
+                  className="mb-1.5 block text-sm font-medium text-text-secondary"
                 >
-                  {promoState.status === 'checking' && 'Проверяем код…'}
-                  {promoState.status === 'ok' &&
-                    (promoRealCode
-                      ? `Промокод ${promoCode} — скидка ${promoState.percent} % применена`
-                      : `Скидка ${promoState.percent} % применена`)}
-                  {promoState.status === 'bad' &&
-                    `Код не применён${promoState.reason ? `: ${promoState.reason}` : ''}`}
-                </span>
+                  Промокод
+                </label>
+                <input
+                  id="of-promo"
+                  type="text"
+                  value={promo}
+                  onChange={(e) => setPromo(e.target.value.toUpperCase())}
+                  disabled={usePoints}
+                  placeholder={usePoints ? 'Недоступен: вы списываете баллы' : 'Если есть'}
+                  aria-describedby="of-promo-hint"
+                  className={clsx(inputBase, 'border-border focus:border-accent/50')}
+                />
+                <p id="of-promo-hint" className="mt-1 text-xs" aria-live="polite">
+                  {promoState.status === 'idle' && !promoCode && (plus5Active() || level5Active()) && (
+                    <span className="text-text-secondary">
+                      {plus5Active() && (
+                        <>
+                          <span className="font-semibold text-accent">PLUS5</span> — скидка 5 % на
+                          первую покупку.{' '}
+                        </>
+                      )}
+                      {level5Active() && (
+                        <>
+                          <span className="font-semibold text-accent">LEVEL5</span> — скидка 5 % на
+                          игры до 4 сентября
+                        </>
+                      )}
+                    </span>
+                  )}
+                  {promoState.status !== 'idle' && (
+                    <span
+                      className={
+                        promoState.status === 'ok' ? 'text-accent' : 'text-text-secondary'
+                      }
+                    >
+                      {promoState.status === 'checking' && 'Проверяем код…'}
+                      {promoState.status === 'ok' &&
+                        (promoRealCode
+                          ? `Промокод ${promoCode} — скидка ${promoState.percent} % применена`
+                          : `Скидка ${promoState.percent} % применена`)}
+                      {promoState.status === 'bad' &&
+                        `Код не применён${promoState.reason ? `: ${promoState.reason}` : ''}`}
+                    </span>
+                  )}
+                </p>
+              </div>
+              {!tgUser ? (
+                <div className="rounded-card border border-accent/30 bg-surface-2 p-4">
+                  <p className="mb-3 text-sm leading-relaxed text-text-primary">
+                    Войдите через Telegram —{' '}
+                    {pointsEarn > 0
+                      ? `получите +${pointsEarn} ${pluralPoints(pointsEarn)} за этот заказ`
+                      : 'копите баллы за покупки'}
+                    . Новым клиентам — 50 стартовых баллов. Баланс общий с нашим ботом.
+                  </p>
+                  <TelegramLoginButton />
+                </div>
+              ) : loyalty ? (
+                <div className="rounded-card border border-border bg-surface-2 p-4 text-sm">
+                  <p>
+                    У вас <b>{loyalty.balance} {pluralPoints(loyalty.balance)}</b>
+                    <span className="text-text-secondary"> = {pointsToByn(loyalty.balance, perByn)} BYN</span>
+                  </p>
+                  {pointsLimit > 0 && (
+                    <label className="mt-3 flex cursor-pointer items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={usePoints}
+                        onChange={(e) => setUsePoints(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+                      />
+                      <span>
+                        Списать {formatSum(pointsLimit / perByn)} BYN
+                      </span>
+                    </label>
+                  )}
+                  {usePoints && promoCode && (
+                    <p className="mt-2 text-xs text-text-secondary">
+                      Промокод не применяется вместе с баллами
+                    </p>
+                  )}
+                  {welcomeLocked && (
+                    <p className="mt-2 text-xs text-text-secondary">
+                      Стартовые {loyalty.welcome_left} {pluralPoints(loyalty.welcome_left)} можно потратить в
+                      заказе от {loyalty.welcome_min_order_byn} BYN
+                    </p>
+                  )}
+                  {pointsEarn > 0 && (
+                    <p className="mt-2 text-xs text-accent">
+                      За этот заказ начислим +{pointsEarn} {pluralPoints(pointsEarn)} после оплаты
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-text-secondary">Загружаем баланс…</p>
               )}
-            </p>
-          </div>
-
-          <div>
-            <label
-              htmlFor="of-comment"
-              className="mb-1.5 block text-sm font-medium text-text-secondary"
-            >
-              Комментарий (необязательно)
-            </label>
-            <textarea
-              id="of-comment"
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              rows={3}
-              placeholder="Уточнения по заказу…"
-              className={clsx(inputBase, 'resize-none border-border focus:border-accent/50')}
-            />
-          </div>
+            </div>
+          </details>
+          <details className="group rounded-control border border-border bg-surface-2">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              <span>Добавить комментарий</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-text-secondary group-open:rotate-180" />
+            </summary>
+            <div className="border-t border-border p-3">
+              <label
+                htmlFor="of-comment"
+                className="mb-1.5 block text-sm font-medium text-text-secondary"
+              >
+                Комментарий (необязательно)
+              </label>
+              <textarea
+                id="of-comment"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                rows={3}
+                placeholder="Уточнения по заказу…"
+                className={clsx(inputBase, 'resize-none border-border focus:border-accent/50')}
+              />
+            </div>
+          </details>
         </div>
 
         {error && (
@@ -922,24 +906,26 @@ export function OrderForm({ onOrdered }: Props) {
             </span>
           </div>
 
-          <button
-            type="submit"
-            disabled={status === 'loading' || !canSubmit}
-            className="btn btn-primary btn-block"
-          >
-            {status === 'loading' ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Отправляем…
-              </>
-            ) : (
-              `Оформить заказ · ${payLabel}`
-            )}
-          </button>
+          <div className="hidden space-y-3 md:block">
+            <button
+              type="submit"
+              disabled={status === 'loading' || !canSubmit}
+              className="btn btn-primary btn-block"
+            >
+              {status === 'loading' ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Отправляем…
+                </>
+              ) : (
+                `Отправить заявку · ${payLabel}`
+              )}
+            </button>
 
-          <p className="text-center text-xs text-text-secondary">
-            Оплата — после того, как менеджер подтвердит заказ
-          </p>
+            <p className="text-center text-xs text-text-secondary">
+              Оплата после подтверждения менеджером
+            </p>
+          </div>
           {/* Момент принятия оферты — у кнопки, а не в подвале. */}
           <p className="text-center text-xs leading-relaxed text-text-secondary">
             Оформляя заказ, вы принимаете{' '}
@@ -964,28 +950,12 @@ export function OrderForm({ onOrdered }: Props) {
             className="md:hidden fixed inset-x-0 z-40 border-t border-border bg-surface-1/95 backdrop-blur-xl"
             style={{ bottom: 'calc(var(--mobile-nav-h) + env(safe-area-inset-bottom))' }}
           >
-            <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2.5">
-              <div className="min-w-0 flex-1">
-                <span
-                  className="text-base font-extrabold tracking-tight text-text-primary"
-                  aria-live="polite"
-                >
-                  <CurrencyPrice byn={payTotal} base={payLabel} showEquivalent />
-                </span>
-                {(discount > 0 || pointsUsed > 0) && (
-                  <span className="ml-2 text-xs text-text-muted line-through">{cartTotal} BYN</span>
-                )}
-                {!canSubmit && status !== 'loading' && submitHint && (
-                  <span className="block text-2xs leading-tight text-text-secondary" aria-live="polite">
-                    {submitHint}
-                  </span>
-                )}
-              </div>
+            <div className="mx-auto max-w-7xl space-y-1 px-4 py-2.5 text-center">
               <button
                 type="submit"
                 form={FORM_ID}
                 disabled={status === 'loading' || !canSubmit}
-                className="btn btn-primary btn-sm shrink-0 px-5"
+                className="btn btn-primary btn-block"
               >
                 {status === 'loading' ? (
                   <>
@@ -993,9 +963,12 @@ export function OrderForm({ onOrdered }: Props) {
                     Отправляем…
                   </>
                 ) : (
-                  'Оформить заказ'
+                  `Отправить заявку · ${payLabel}`
                 )}
               </button>
+              <span className="block text-2xs leading-tight text-text-secondary" aria-live="polite">
+                {!canSubmit && status !== 'loading' && submitHint ? submitHint : 'Оплата после подтверждения'}
+              </span>
             </div>
           </div>,
           document.body
