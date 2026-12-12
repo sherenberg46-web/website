@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
 import { GameCover } from '@/components/products/GameCover';
 import { BackButton } from '@/components/ui/BackButton';
+import { gtaViCardCopy } from '@/lib/gta-vi-copy';
 
 export const dynamic = 'force-dynamic';
 
@@ -141,6 +142,8 @@ export default async function GamePage({ params }: Props) {
     if ((err as { status?: number }).status === 404) notFound();
     throw err;
   }
+
+  ({ product, editions } = gtaViCardCopy(product, editions));
 
   // Отзывы покупателей (только одобренные) — для честной разметки Google.
   // Отдельно об игре и отдельно о магазине: первые бывают редко и только у
