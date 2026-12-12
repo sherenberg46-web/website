@@ -72,10 +72,17 @@ const mock = http.createServer(async (req,res) => {
   }
   if(path==='/web-orders'&&req.method==='POST'){
     let body='';for await(const chunk of req)body+=chunk;
-    orders.push(JSON.parse(body));
-    return send({order_id:1234,message:'ok',total_byn:90,promo_percent:0},201);
+    const order = JSON.parse(body);
+    orders.push(order);
+    const discount = order.promo_code === 'FIXTURE' ? 5 : 0;
+    return send({order_id:1234,message:'ok',total_byn:90-discount-(order.points_to_spend||0)/10,promo_percent:discount?5:0},201);
   }
-  if(path==='/web-orders/check-promo')return send({valid:false,percent:0});
+  if(path==='/web-orders/check-promo'){
+    let body='';for await(const chunk of req)body+=chunk;
+    const valid=JSON.parse(body).code==='FIXTURE';
+    return send({valid,percent:valid?5:0,discount_byn:valid?5:0,reason:valid?'':'Код не найден'});
+  }
+  if(path==='/loyalty/me')return send({enabled:true,balance:50,points_per_byn:10,earn_step_byn:10,max_spend_share:.25,welcome_left:0,welcome_min_order_byn:null});
   if(path==='/web-orders/cart-promo')return send({code:'FIXTURE',percent:5});
   if(path==='/recommendations/view')return send({ok:true});
   return send([]);
@@ -218,7 +225,7 @@ try{
   assert.match(filtered,/<meta[^>]*name="robots"[^>]*content="[^"]*noindex/);
   console.log('HTTP checks passed: product pages, canonical, filtered catalog, redirects, robots and all three sitemap parts');
 
-  browser=await chromium.launch({headless:true});
+  browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH}:{})});
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const external=[];
   await ctx.route('**/*',route=>{
@@ -242,12 +249,23 @@ try{
   await page.locator('button[aria-label="Оформить заказ"]').click();
   await page.waitForURL('**/cart');
   await page.locator('#of-name').fill('Тестовый покупатель');
-  await page.getByRole('button',{name:'Мессенджер',exact:true}).click();
+  assert.equal(await page.locator('#of-contact').getAttribute('type'),'tel','Phone is shown on arrival');
+  await page.getByRole('button',{name:'Viber',exact:true}).click();
+  assert.equal(await page.locator('#of-contact').getAttribute('type'),'tel');
   await page.getByRole('button',{name:'Telegram',exact:true}).click();
   await page.locator('#of-contact').fill('@fixture_test');
-  await page.getByText('Нужен новый аккаунт',{exact:true}).click();
-  const form=page.locator('form').filter({has:page.locator('#of-name')});
-  const submit=form.locator('button[type="submit"]');
+  await page.getByText('Нужен новый',{exact:true}).click();
+  assert.equal(await page.locator('#of-promo').isVisible(),false);
+  assert.equal(await page.locator('#of-comment').isVisible(),false);
+  const promoBlock=page.locator('summary').filter({hasText:'Промокод или баллы'});
+  await promoBlock.click();
+  await page.locator('#of-promo').fill('FIXTURE');
+  await page.getByText('Скидка 5 % применена',{exact:true}).waitFor();
+  await promoBlock.click();
+  assert.match(await promoBlock.innerText(),/−5 BYN/);
+  const submit=page.getByRole('button',{name:'Отправить заявку · 85 BYN',exact:true});
+  await submit.waitFor();
+  assert.equal(await submit.count(),1,'Only the sticky submit is visible on mobile');
   await submit.click();
   await page.getByText('№1234',{exact:true}).waitFor({state:'visible'});
   assert.equal(orders.length,1);
@@ -257,9 +275,50 @@ try{
   assert.equal(orders[0].region,'UA');
   assert.equal(orders[0].account_type,'no_account');
   assert.equal(orders[0].ga4,undefined);
+  assert.equal(orders[0].promo_code,'FIXTURE');
+  assert.equal(orders[0].points_to_spend,undefined);
   assert.ok(!external.some(host=>/googletagmanager|google-analytics|mc\.yandex/.test(host)),'No analytics requests before consent or after rejection');
   console.log('Mobile checkout passed: cookie dismissal, cart, contact, account selection, mock order and confirmation; no real order sent');
   await ctx.close();
+  const desktop=await browser.newContext({viewport:{width:1280,height:900}});
+  await desktop.route('**/*',route=>[origin,apiOrigin].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
+  await desktop.addInitScript(()=>localStorage.setItem('gamestore-tg-session',JSON.stringify({session:'fixture-session',user:{id:11111,first_name:'Тест'}})));
+  const desk=await desktop.newPage();
+  await desk.goto(origin+'/games/ps/101',{waitUntil:'domcontentloaded'});
+  await desk.getByRole('button',{name:'Отклонить все',exact:true}).click();
+  await desk.locator('button[aria-label="Добавить в корзину"]').click();
+  await desk.locator('button[aria-label="Оформить заказ"]').click();
+  await desk.waitForURL('**/cart');
+  await desk.locator('#of-name').fill('Тестовый покупатель');
+  await desk.getByRole('button',{name:'Viber',exact:true}).click();
+  await desk.locator('#of-contact').fill('+375 29 0000000');
+  await desk.getByText('Свой аккаунт',{exact:true}).click();
+  await desk.locator('#of-email').fill('buyer@example.com');
+  await desk.locator('summary').filter({hasText:'Промокод или баллы'}).click();
+  await desk.locator('#of-promo').fill('FIXTURE');
+  await desk.getByText('Скидка 5 % применена',{exact:true}).waitFor();
+  const spend=desk.getByRole('checkbox',{name:'Списать 5 BYN',exact:true});
+  await spend.check();
+  assert.equal(await desk.locator('#of-promo').isDisabled(),true);
+  await desk.locator('summary').filter({hasText:'Промокод или баллы'}).click();
+  await desk.locator('summary').filter({hasText:'Добавить комментарий'}).click();
+  await desk.locator('#of-comment').fill('Тестовый комментарий');
+  const deskSubmit=desk.getByRole('button',{name:'Отправить заявку · 85 BYN',exact:true});
+  await deskSubmit.waitFor();
+  assert.equal(await deskSubmit.count(),1,'Only in-form submit is visible on desktop');
+  await deskSubmit.click();
+  await desk.getByText('№1234',{exact:true}).waitFor();
+  assert.equal(orders.length,2);
+  assert.equal(orders[1].contact,'+375290000000');
+  assert.match(orders[1].comment,/Способ связи: Viber/);
+  assert.match(orders[1].comment,/Тестовый комментарий/);
+  assert.equal(orders[1].account_type,'my_account');
+  assert.equal(orders[1].ps_email,'buyer@example.com');
+  assert.equal(orders[1].points_to_spend,50);
+  assert.equal(orders[1].promo_code,undefined);
+  await desktop.close();
+  console.log('Desktop checkout passed: Viber, own PS account, points instead of promo, comment and mock confirmation.');
+
 }finally{
   await browser?.close();
   site?.kill('SIGTERM');
