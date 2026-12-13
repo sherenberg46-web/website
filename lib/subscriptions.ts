@@ -23,7 +23,7 @@ export const SUB_PRICES: Record<
       3: { essential: 118, extra: 162, deluxe: 185 },
       12: { essential: 250, extra: 415, deluxe: 484 },
     },
-    eaplay: { 1: 35, 12: 145 },
+    eaplay: { 1: 30, 12: 139 },
   },
 };
 
