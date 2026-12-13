@@ -19,11 +19,11 @@ export const SUB_PRICES: Record<
   },
   TR: {
     psplus: {
-      1: { essential: 55, extra: 80, deluxe: 80 },
-      3: { essential: 140, extra: 185, deluxe: 190 },
-      12: { essential: 290, extra: 450, deluxe: 530 },
+      1: { essential: 49, extra: 69, deluxe: 69 },
+      3: { essential: 118, extra: 162, deluxe: 185 },
+      12: { essential: 250, extra: 415, deluxe: 484 },
     },
-    eaplay: { 1: 35, 12: 145 },
+    eaplay: { 1: 30, 12: 139 },
   },
 };
 
