@@ -13,7 +13,7 @@ export const SUB_PRICES: Record<
     psplus: {
       1: { essential: 40, extra: 50, deluxe: 60 },
       3: { essential: 80, extra: 120, deluxe: 130 },
-      12: { essential: 160, extra: 260, deluxe: 280 },
+      12: { essential: 160, extra: 229, deluxe: 280 },
     },
     eaplay: { 1: 40, 12: 120 },
   },
