@@ -25,14 +25,48 @@ declare global {
   }
 }
 
+/*
+ * Виджет Telegram даёт своему iframe постоянный id (telegram-login-<бот>) и
+ * не создаёт второй, если такой id уже есть на странице. Поэтому две кнопки
+ * сразу не работают: в корзине кнопка уже стоит (в свёрнутом блоке
+ * «Промокод или баллы»), и окно «Войти» в шапке оставалось пустым.
+ *
+ * Решение: живой виджет держит только последняя появившаяся кнопка. Открыли
+ * окно «Войти» — виджет переезжает в него, закрыли — возвращается обратно.
+ */
+const instances: symbol[] = [];
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+
+function useIsActiveInstance() {
+  const [id] = useState(() => Symbol('tg-login'));
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const update = () => setActive(instances[instances.length - 1] === id);
+    instances.push(id);
+    listeners.add(update);
+    notify();
+    return () => {
+      listeners.delete(update);
+      const i = instances.indexOf(id);
+      if (i >= 0) instances.splice(i, 1);
+      notify();
+    };
+  }, [id]);
+  return active;
+}
+
 export function TelegramLoginButton({ onDone }: { onDone?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
+  const active = useIsActiveInstance();
   // Колбэк через ref: иначе виджет пересоздавался бы на каждый рендер родителя
   const done = useRef(onDone);
   done.current = onDone;
 
   useEffect(() => {
+    if (!active) return;
+    // Колбэк общий на страницу — его ставит та кнопка, у которой сейчас виджет
     window.gamestoreOnTelegramAuth = async (user) => {
       setError('');
       try {
@@ -56,7 +90,7 @@ export function TelegramLoginButton({ onDone }: { onDone?: () => void }) {
     return () => {
       el.innerHTML = '';
     };
-  }, []);
+  }, [active]);
 
   return (
     <div>
