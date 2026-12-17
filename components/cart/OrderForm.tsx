@@ -141,6 +141,9 @@ export function OrderForm({ onOrdered }: Props) {
    * нужен в зависимостях эффекта ниже — проверка крутилась бы без остановки.
    * Сам `items` из zustand стабилен по ссылке, пока корзину не тронули.
    */
+  // Контакт для проверки «один раз на клиента» — только когда он уже похож
+  // на настоящий, иначе каждая буква номера дёргала бы сервер.
+  const promoContact = contactCheck.ok ? contact.trim() : '';
   const buildPromoItems = () =>
     items.map((i) => ({ product_id: i.product_id, qty: i.qty, byn: i.price_byn }));
   useEffect(() => {
@@ -222,7 +225,10 @@ export function OrderForm({ onOrdered }: Props) {
         qty: i.qty,
         byn: i.price_byn,
       }));
-      checkPromo(promoCode, cartForPromo, ctl.signal)
+      checkPromo(promoCode, cartForPromo, ctl.signal, {
+        contact: promoContact,
+        siteSession: tgSession,
+      })
         .then((r) =>
           setPromoState(
             r.valid
@@ -240,7 +246,7 @@ export function OrderForm({ onOrdered }: Props) {
       clearTimeout(timer);
       ctl.abort();
     };
-  }, [promoCode, level5Eligible, items, totalPrice]);
+  }, [promoCode, level5Eligible, items, totalPrice, promoContact, tgSession]);
 
   // Страховка на случай устаревшего состояния: LEVEL5 не применяется,
   // если в корзине есть подписки или пополнения, — даже если код успел
@@ -263,6 +269,13 @@ export function OrderForm({ onOrdered }: Props) {
     ? Math.max(cartTotal - Math.ceil(promoState.discountByn), 0)
     : cartTotal;
   const discount = cartTotal - finalPrice;
+  // Подпись скидки: у кода в процентах — «5 %», у кода на сумму (ZIMA −31 BYN)
+  // процента нет, сервер отдаёт 0 — тогда показываем рубли, а не «0 %».
+  const promoDiscountByn = Math.ceil(promoState.discountByn);
+  const promoLabel =
+    promoState.percent > 0 ? `${promoState.percent} %` : `${formatSum(promoDiscountByn)} BYN`;
+  // Код прошёл проверку, но не действует, потому что выбраны баллы.
+  const promoBlockedByPoints = usePoints && promoState.status === 'ok' && promoDiscountByn > 0;
 
   // Баллы: 10 баллов = 1 BYN, до 25 % заказа. Это расчёт для показа —
   // сервер считает заново и сам урежет списание до допустимого.
@@ -364,7 +377,10 @@ export function OrderForm({ onOrdered }: Props) {
       let codeToSend = promoOk ? promoRealCode : null;
       if (promoRealCode && !usePoints) {
         try {
-          const still = await checkPromo(promoRealCode, buildPromoItems(), ctl.signal);
+          const still = await checkPromo(promoRealCode, buildPromoItems(), ctl.signal, {
+            contact: contact.trim(),
+            siteSession: tgSession,
+          });
           if (!still.valid) {
             const fresh = await issueCartPromo();
             codeToSend = fresh.code;
@@ -403,7 +419,7 @@ export function OrderForm({ onOrdered }: Props) {
               : '',
             comment.trim(),
             promoOk
-              ? `Промокод ${promoCode} (−${promoState.percent}%): итог со скидкой ${finalPrice} BYN вместо ${cartTotal} BYN`
+              ? `Промокод ${promoCode} (−${promoLabel}): итог со скидкой ${finalPrice} BYN вместо ${cartTotal} BYN`
               : '',
           ]
             .filter(Boolean)
@@ -445,11 +461,11 @@ export function OrderForm({ onOrdered }: Props) {
         );
         setStatus('error');
       } else if (
-        (status === 401 || status === 409 || (status === 400 && pointsUsed > 0)) &&
+        (status === 401 || status === 409 || status === 400) &&
         (err as Error).message
       ) {
-        // Баллы: вход истёк, баланс изменился, промокод вместе с баллами —
-        // сервер сам объясняет, что не так.
+        // Баллы: вход истёк, баланс изменился, промокод вместе с баллами,
+        // промокод уже использован этим клиентом — сервер сам объясняет.
         setError((err as Error).message);
         setStatus('error');
       } else if (status === 404 || status === 405) {
@@ -779,7 +795,13 @@ export function OrderForm({ onOrdered }: Props) {
                       )}
                     </span>
                   )}
-                  {promoState.status !== 'idle' && (
+                  {promoBlockedByPoints && (
+                    <span className="font-medium text-amber-400">
+                      Промокод {promoCode} не действует: выбрано списание баллов. Снимите галочку
+                      ниже, чтобы вернуть скидку −{formatSum(promoDiscountByn)} BYN.
+                    </span>
+                  )}
+                  {!promoBlockedByPoints && promoState.status !== 'idle' && (
                     <span
                       className={
                         promoState.status === 'ok' ? 'text-accent' : 'text-text-secondary'
@@ -788,8 +810,8 @@ export function OrderForm({ onOrdered }: Props) {
                       {promoState.status === 'checking' && 'Проверяем код…'}
                       {promoState.status === 'ok' &&
                         (promoRealCode
-                          ? `Промокод ${promoCode} — скидка ${promoState.percent} % применена`
-                          : `Скидка ${promoState.percent} % применена`)}
+                          ? `Промокод ${promoCode} — скидка ${promoLabel} применена`
+                          : `Скидка ${promoLabel} применена`)}
                       {promoState.status === 'bad' &&
                         `Код не применён${promoState.reason ? `: ${promoState.reason}` : ''}`}
                     </span>
@@ -826,9 +848,17 @@ export function OrderForm({ onOrdered }: Props) {
                       </span>
                     </label>
                   )}
-                  {usePoints && promoCode && (
-                    <p className="mt-2 text-xs text-text-secondary">
-                      Промокод не применяется вместе с баллами
+                  {pointsLimit > 0 && promoState.status === 'ok' && promoDiscountByn > 0 && (
+                    <p
+                      role="note"
+                      className="mt-2 rounded-control border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200"
+                    >
+                      Скидки не суммируются — можно выбрать одно: промокод {promoCode} (−
+                      {formatSum(promoDiscountByn)} BYN) или баллы (−{formatSum(pointsLimit / perByn)} BYN).
+                      {usePoints
+                        ? ' Сейчас выбраны баллы, промокод не действует.'
+                        : ' Если отметить баллы, скидка по промокоду отменится.'}
+                      {promoDiscountByn > pointsLimit / perByn && ' Промокод выгоднее.'}
                     </p>
                   )}
                   {welcomeLocked && (

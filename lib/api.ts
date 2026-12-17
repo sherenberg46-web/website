@@ -400,7 +400,9 @@ export async function rateConsultant(dialogId: number, rating: 1 | -1): Promise<
  */
 export interface PromoCheckResult {
   valid: boolean;
+  /** 0 у кода с фиксированной скидкой в BYN — тогда показываем discount_byn. */
   percent: number;
+  discount_type?: 'percent' | 'fixed';
   reason: string;
   /** Точная скидка в BYN по составу корзины. Считает сервер тем же кодом,
    *  что и приёмник заказа, — поэтому форма показывает ровно то, что спишется. */
@@ -418,12 +420,18 @@ export interface PromoCheckResult {
 export async function checkPromo(
   code: string,
   items: Array<{ product_id: number; qty: number; byn: number }> = [],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** Кто покупает: по контакту и входу через Telegram сервер сразу скажет,
+   *  что этот клиент код уже использовал (общий код — один раз на клиента). */
+  client?: { contact?: string; siteSession?: string | null }
 ): Promise<PromoCheckResult> {
   const res = await fetch(`${API_BASE}/web-orders/check-promo`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code, items }),
+    headers: {
+      'Content-Type': 'application/json',
+      ...(client?.siteSession ? { 'X-Site-Session': client.siteSession } : {}),
+    },
+    body: JSON.stringify({ code, items, contact: client?.contact ?? '' }),
     signal,
   });
   if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
