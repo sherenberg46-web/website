@@ -95,10 +95,16 @@ export const metadata: Metadata = {
  * объект и может показать карточку компании в выдаче. Без неё «GAME STORE»
  * для робота просто слова в заголовке.
  */
+/** Другие написания названия магазина — для разметки организации и сайта. */
+const BRAND_ALT_NAMES = ['Гейм Стор', 'GameStore', 'Геймстор', 'gamesstore.by'];
+
 const organizationLd = {
   '@context': 'https://schema.org',
   '@type': 'OnlineStore',
   name: COMPANY.brand,
+  // Как магазин ищут на самом деле (Search Console): по-русски, слитно и по
+  // домену. Без этих вариантов «гейм стор» для робота — другое название.
+  alternateName: BRAND_ALT_NAMES,
   legalName: `${COMPANY.legalForm} ${COMPANY.fullName}`,
   // taxID — тот самый УНП. Поисковики сопоставляют его с реестрами и по нему
   // отличают настоящий бизнес от анонимной витрины.
@@ -135,6 +141,8 @@ const searchLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: 'GAME STORE',
+  // Из name и alternateName Google берёт название сайта над ссылкой в выдаче.
+  alternateName: BRAND_ALT_NAMES,
   url: SITE_URL,
   inLanguage: 'ru-BY',
   potentialAction: {

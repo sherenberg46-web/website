@@ -52,6 +52,27 @@ export function getTelegramLink(productId?: number): string {
   return bot;
 }
 
+/**
+ * Ключ сервера сайта для API — только на сервере.
+ *
+ * Сервер сайта ходит в API за всех посетителей с одного адреса, а API режет
+ * 600 GET в минуту на IP. Карточка товара — 6–8 запросов, и примерно на 80
+ * просмотрах в минуту лимит кончался: карточки отдавали 500, в том числе
+ * Googlebot (логи Railway, 17.12.2026). С ключом API запрос лимитом не
+ * считает (tg-shop: SITE_API_KEY в backend/config.py).
+ *
+ * Переменная без префикса NEXT_PUBLIC_, поэтому в браузерную сборку не
+ * попадает: в браузере process.env.API_SITE_KEY пуст, и запросы посетителей
+ * идут под обычным лимитом со своих адресов.
+ */
+function withSiteKey(headers?: HeadersInit): HeadersInit | undefined {
+  const key = typeof window === 'undefined' ? process.env.API_SITE_KEY : undefined;
+  if (!key) return headers;
+  const merged = new Headers(headers);
+  merged.set('X-Site-Key', key);
+  return merged;
+}
+
 async function apiFetch<T>(
   path: string,
   init?: RequestInit & { revalidate?: number }
@@ -59,6 +80,7 @@ async function apiFetch<T>(
   const { revalidate = 60, ...rest } = init ?? {};
   const res = await fetch(`${API_BASE}${path}`, {
     ...rest,
+    headers: withSiteKey(rest.headers),
     next: { revalidate },
   });
   if (!res.ok)
