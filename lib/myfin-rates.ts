@@ -90,9 +90,14 @@ async function refresh(date: string): Promise<ExchangeRates | null> {
       redirect: 'error',
       signal: AbortSignal.timeout(5_000),
     });
-    if (response.ok) data = parseMyfinRates(await response.text(), date);
-  } catch {
+    if (!response.ok) console.warn(`[rates] Myfin HTTP ${response.status}`);
+    else {
+      data = parseMyfinRates(await response.text(), date);
+      if (!data) console.warn('[rates] Myfin page parsed without USD/RUB rates');
+    }
+  } catch (error) {
     // Myfin недоступен — ниже берём запасной курс.
+    console.warn(`[rates] Myfin request failed: ${(error as Error)?.name ?? 'error'}`);
   }
 
   if (date !== minskDate.format(new Date())) return null;
