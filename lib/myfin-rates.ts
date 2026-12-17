@@ -26,9 +26,62 @@ export function parseMyfinRates(page: string, date: string): ExchangeRates | nul
   return rates.RUB && rates.USD ? { date, rates: { RUB: rates.RUB, USD: rates.USD } } : null;
 }
 
+/** Дата по Минску на `days` дней раньше `date` (YYYY-MM-DD). */
+function shiftDate(date: string, days: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Официальный курс НБРБ на дату из API Нацбанка — запасной источник.
+ *
+ * Нужен, когда Myfin не ответил, а в памяти процесса нет вчерашнего курса:
+ * после деплоя или перезапуска память пустая, а курсы запрашивают редко
+ * (только при выборе RUB или USD). Масштаб у НБРБ тот же: USD за 1, RUB за 100.
+ */
+export function parseNbrbRates(payload: unknown, date: string): ExchangeRates | null {
+  if (!Array.isArray(payload)) return null;
+  const rates: Partial<Record<ForeignCurrency, ExchangeRate>> = {};
+  for (const item of payload as Array<Record<string, unknown>>) {
+    const currency = item?.Cur_Abbreviation;
+    if (currency !== 'USD' && currency !== 'RUB') continue;
+    const units = unitsByCurrency[currency];
+    const value = item.Cur_OfficialRate;
+    if (item.Cur_Scale !== units || typeof value !== 'number' || !(value > 0)) return null;
+    rates[currency] = { byn_scaled: Math.round(value * 10_000), units };
+  }
+  return rates.RUB && rates.USD ? { date, rates: { RUB: rates.RUB, USD: rates.USD } } : null;
+}
+
+async function fetchNbrb(date: string): Promise<ExchangeRates | null> {
+  try {
+    const response = await fetch(`https://api.nbrb.by/exrates/rates?periodicity=0&ondate=${date}`, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5_000),
+    });
+    return response.ok ? parseNbrbRates(await response.json(), date) : null;
+  } catch {
+    return null;
+  }
+}
+
 let cache: { date: string; expires: number; data: ExchangeRates | null } | undefined;
 let pending: Promise<ExchangeRates | null> | undefined;
+/** Последний курс, который удалось получить, — на любую дату. */
+let lastGood: ExchangeRates | undefined;
 
+/**
+ * Если курса на сегодня нет — вчерашний.
+ *
+ * Раньше при сбое Myfin сайт отвечал 503, и посетитель, выбравший RUB или USD,
+ * видел «курс недоступен» (так было утром 15.12.2026). Теперь по порядку:
+ * курс на сегодня с Myfin → курс, уже полученный сегодня → последний
+ * полученный курс, если он не старше вчерашнего → вчерашний курс НБРБ из API
+ * Нацбанка. Цены в корзине и заказы всегда в BYN, пересчёт в RUB и USD —
+ * справочный, поэтому вчерашний курс лучше пустого места.
+ */
 async function refresh(date: string): Promise<ExchangeRates | null> {
   let data: ExchangeRates | null = null;
   try {
@@ -39,14 +92,26 @@ async function refresh(date: string): Promise<ExchangeRates | null> {
     });
     if (response.ok) data = parseMyfinRates(await response.text(), date);
   } catch {
-    // Keep the last verified rates for this date while Myfin is unavailable.
+    // Myfin недоступен — ниже берём запасной курс.
   }
 
   if (date !== minskDate.format(new Date())) return null;
+  if (data) lastGood = data;
+
+  const yesterday = shiftDate(date, -1);
+  let fallback: ExchangeRates | null = cache?.date === date ? cache.data : null;
+  if (!data && !fallback && lastGood && lastGood.date >= yesterday) fallback = lastGood;
+  if (!data && !fallback) {
+    fallback = await fetchNbrb(yesterday);
+    if (fallback && (!lastGood || lastGood.date < fallback.date)) lastGood = fallback;
+  }
+
   cache = {
     date,
+    // Курс на сегодня держим полчаса; запасной — минуту, чтобы скоро снова
+    // попробовать получить сегодняшний.
     expires: performance.now() + (data ? 30 * 60_000 : 60_000),
-    data: data ?? (cache?.date === date ? cache.data : null),
+    data: data ?? fallback,
   };
   return cache.data;
 }
