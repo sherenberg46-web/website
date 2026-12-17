@@ -4,24 +4,42 @@ const source = 'https://myfin.by/bank/kursy_valjut_nbrb';
 const unitsByCurrency = { RUB: 100, USD: 1 } as const;
 const minskDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Minsk', dateStyle: 'short' });
 
+/** Правдоподобный курс в BYN за единицы НБРБ — защита от разбора не той ячейки. */
+const plausibleRange = { USD: [1, 10], RUB: [1, 10] } as const;
+
+const textOf = (cell: string) => cell.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+
+/**
+ * Курсы НБРБ со страницы Myfin.
+ *
+ * В декабре 2026 Myfin поменял таблицу: было пять ячеек (валюта, курс,
+ * изменение, код, единиц) и относительная ссылка, стало четыре, курс через
+ * точку. Старый разбор требовал ровно пять ячеек, ничего не находил, и сайт
+ * уходил на запасной курс (лог «[rates] Myfin page parsed without USD/RUB
+ * rates», 17.12.2026). Теперь ячейки ищутся по смыслу, а не по номеру:
+ * ссылка на валюту, код, число единиц последней ячейкой и курс — первое
+ * число вида 3,0410 или 3.0410. Строка, где что-то не сходится, пропускается.
+ */
 export function parseMyfinRates(page: string, date: string): ExchangeRates | null {
   const rates: Partial<Record<ForeignCurrency, ExchangeRate>> = {};
   for (const [, row] of page.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
     const cells = Array.from(row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi), ([, cell]) => cell.trim());
-    if (cells.length !== 5) continue;
+    if (cells.length < 4 || cells.length > 5) continue;
 
-    const link = cells[0].match(/\bhref\s*=\s*["']\/bank\/kursy_valjut_nbrb\/(usd|rub)["']/i);
+    const link = cells[0].match(/\bhref\s*=\s*["'](?:https?:\/\/(?:www\.)?myfin\.by)?\/bank\/kursy_valjut_nbrb\/(usd|rub)["']/i);
     if (!link) continue;
     const currency = link[1].toUpperCase() as ForeignCurrency;
+    if (rates[currency]) continue; // первая таблица на странице — курсы НБРБ
     const units = unitsByCurrency[currency];
-    const code = cells[3].replace(/<[^>]*>/g, '').trim();
-    const value = cells[1].replace(',', '.');
-    if (rates[currency] || code !== currency || cells[4] !== String(units)
-      || !/^\d{1,6}(?:\.\d{1,4})?$/.test(value)) return null;
+    const texts = cells.map(textOf);
+    if (texts[texts.length - 1] !== String(units) || !texts.includes(currency)) continue;
 
-    const scaled = Math.round(Number(value) * 10_000);
-    if (scaled <= 0) return null;
-    rates[currency] = { byn_scaled: scaled, units };
+    const value = texts.slice(1).find((t) => /^\d{1,6}[.,]\d{1,4}$/.test(t));
+    if (!value) continue;
+    const rate = Number(value.replace(',', '.'));
+    const [min, max] = plausibleRange[currency];
+    if (!(rate >= min && rate <= max)) continue;
+    rates[currency] = { byn_scaled: Math.round(rate * 10_000), units };
   }
   return rates.RUB && rates.USD ? { date, rates: { RUB: rates.RUB, USD: rates.USD } } : null;
 }

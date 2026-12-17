@@ -66,3 +66,21 @@ test('NBRB answer with an unexpected scale is rejected', async () => {
   assert.equal(parseNbrbRates({ not: 'array' }, minskYesterday), null);
   assert.ok(parseNbrbRates(nbrb, minskYesterday));
 });
+
+test('Myfin layout of December 2026: four cells, absolute link, dot decimal', async () => {
+  const { parseMyfinRates } = await load();
+  const page = `<table><tr><th>Валюта</th><th>Курс</th><th>Код</th><th>Единиц</th></tr>
+<tr><td><a href="https://myfin.by/bank/kursy_valjut_nbrb/usd">Доллар США</a></td><td><span>3.0410</span></td><td>USD</td><td>1</td></tr>
+<tr><td><a href="https://myfin.by/bank/kursy_valjut_nbrb/rub">Российский рубль</a></td><td>3.6635</td><td>RUB</td><td>100</td></tr></table>`;
+  const r = parseMyfinRates(page, minskToday);
+  assert.deepEqual(r.rates.USD, { byn_scaled: 30410, units: 1 });
+  assert.deepEqual(r.rates.RUB, { byn_scaled: 36635, units: 100 });
+});
+
+test('Myfin rows that do not add up are skipped, not misread', async () => {
+  const { parseMyfinRates } = await load();
+  // единицы не те, курс неправдоподобный — такие строки не дают курса
+  const page = `<tr><td><a href="/bank/kursy_valjut_nbrb/usd">USD</a></td><td>3,04</td><td>USD</td><td>10</td></tr>
+<tr><td><a href="/bank/kursy_valjut_nbrb/rub">RUB</a></td><td>366,35</td><td>RUB</td><td>100</td></tr>`;
+  assert.equal(parseMyfinRates(page, minskToday), null);
+});
