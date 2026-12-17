@@ -41,11 +41,18 @@ export const SUBSCRIPTIONS_FAQ: QA[] = [
   },
 ];
 
-export function subscriptionsFaqJsonLd() {
+/**
+ * Вопросы страницы PS Plus — те же ответы, без вопроса про GTA+ и Ubisoft+:
+ * на странице PS Plus он не к месту. Источник текста тот же, чтобы ответы
+ * на двух страницах не разошлись.
+ */
+export const PS_PLUS_FAQ: QA[] = SUBSCRIPTIONS_FAQ.filter((f) => !f.q.includes('GTA+'));
+
+export function subscriptionsFaqJsonLd(items: QA[] = SUBSCRIPTIONS_FAQ) {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: SUBSCRIPTIONS_FAQ.map((f) => ({
+    mainEntity: items.map((f) => ({
       '@type': 'Question',
       name: f.q,
       acceptedAnswer: { '@type': 'Answer', text: f.a },

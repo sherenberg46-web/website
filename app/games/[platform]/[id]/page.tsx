@@ -33,7 +33,7 @@ import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
 import { GameCover } from '@/components/products/GameCover';
 import { BackButton } from '@/components/ui/BackButton';
-import { gtaViCardCopy } from '@/lib/gta-vi-copy';
+import { gtaViCardCopy, gtaViSeo } from '@/lib/gta-vi-copy';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,9 +66,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const metadataRegion = product.region === 'TR' ? 'TR' : 'UA';
     const topupOnly = isTopupOnlyGame(product, metadataRegion);
     const metadataPrice = topupOnly ? null : initialProductPrice(product, await getProductEditions(id, metadataRegion), metadataRegion);
-    const seoTitle = topupOnly ? `${title} — PS Store Турция` : productSeoTitle(title, product.platform);
+    const gta = topupOnly ? null : gtaViSeo(product.id);
+    const seoTitle = topupOnly ? `${title} — PS Store Турция` : gta?.title ?? productSeoTitle(title, product.platform);
     const desc = topupOnly ? `${title} для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0,160) : productSeoDescription({
-      title,
+      title: gta?.descName ?? title,
       platform: product.platform,
       price: metadataPrice,
       isPreorder: product.is_preorder,
