@@ -131,8 +131,13 @@ export async function getFeaturedProducts(limit = 10, region?: string): Promise<
   return apiFetch<Product[]>(`/products/featured?limit=${limit}${r}`, { revalidate: 120 });
 }
 
+/**
+ * Карточка товара читается без кэша. С кэшем Next отдаёт первому посетителю
+ * сохранённый ответ любой давности и только потом обновляет его, поэтому на
+ * редко открываемой игре показывались старая цена и старый совет по лирам.
+ */
 export async function getProductById(id: number): Promise<Product> {
-  return apiFetch<Product>(`/products/${id}`, { revalidate: 300 });
+  return apiFetch<Product>(`/products/${id}`, { revalidate: 0 });
 }
 
 export async function getProductCount(filters: ProductFilters = {}): Promise<number> {
@@ -158,7 +163,7 @@ export async function getProductEditions(
 ): Promise<CatalogEdition[]> {
   const r = region ? `?region=${region}` : '';
   try {
-    return await apiFetch<CatalogEdition[]>(`/products/${id}/editions${r}`, { revalidate: 300 });
+    return await apiFetch<CatalogEdition[]>(`/products/${id}/editions${r}`, { revalidate: 0 });
   } catch {
     return [];
   }
