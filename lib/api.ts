@@ -11,6 +11,7 @@ import type {
   WebOrderPayload,
   CartPromo,
 } from './types';
+import { newAccountTerms, type NewAccountTerms } from './new-account';
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -462,6 +463,13 @@ export async function trackView(productId: number): Promise<void> {
   } catch {
     /* не критично */
   }
+}
+
+/** Условия услуги «создать новый аккаунт»: цена и сумма, от которой бесплатно. */
+export async function getNewAccountTerms(signal?: AbortSignal): Promise<NewAccountTerms> {
+  const res = await fetch(`${API_BASE}/settings`, { signal });
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
+  return newAccountTerms(await res.json());
 }
 
 export async function createWebOrder(

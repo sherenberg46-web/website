@@ -177,6 +177,8 @@ export interface WebOrderPayload {
   account_type?: 'my_account' | 'no_account';
   ps_email?: string;
   ps_password?: string;
+  /** Галочка «создать новый аккаунт PlayStation» — см. lib/new-account.ts. */
+  new_account?: boolean;
   promo_code?: string;
   /** Источник визита (UTM, referrer) — см. lib/attribution.ts */
   attribution?: import('./attribution').Attribution;

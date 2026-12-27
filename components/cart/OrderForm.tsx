@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useCartStore } from '@/store/cartStore';
-import { checkPromo, createWebOrder, getManagerLink, issueCartPromo } from '@/lib/api';
+import { checkPromo, createWebOrder, getManagerLink, getNewAccountTerms, issueCartPromo } from '@/lib/api';
+import { DEFAULT_NEW_ACCOUNT_TERMS, leftToFreeAccount, newAccountFee } from '@/lib/new-account';
 import { getClientRegion } from '@/lib/region';
 import { CurrencyPrice } from '@/components/currency/CurrencyPrice';
 import { clearPromo, loadPromo } from '@/lib/cart-promo';
@@ -60,7 +61,9 @@ export function OrderForm({ onOrdered }: Props) {
   }
   const [comment, setComment] = useState('');
   // Те же поля, что спрашивает Mini App: без них менеджер не сможет выдать игру.
-  const [hasAccount, setHasAccount] = useState<boolean | null>(null);
+  // Галочка «создать новый аккаунт PlayStation»; снята — покупка на свой аккаунт.
+  const [newAccount, setNewAccount] = useState(false);
+  const [accountTerms, setAccountTerms] = useState(DEFAULT_NEW_ACCOUNT_TERMS);
   const [psEmail, setPsEmail] = useState('');
   // Пароль от аккаунта на сайте больше не вводится — его передают менеджеру в
   // переписке. Значение остаётся пустым; payload при этом байт-в-байт совпадает
@@ -103,6 +106,14 @@ export function OrderForm({ onOrdered }: Props) {
   // Портал закреплённой кнопки — только на клиенте.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+
+  // Цена галочки — с сервера. Не ответил — остаются обычные условия: плату в
+  // заказ всё равно ставит он.
+  useEffect(() => {
+    const ctl = new AbortController();
+    getNewAccountTerms(ctl.signal).then(setAccountTerms).catch(() => {});
+    return () => ctl.abort();
+  }, []);
 
   const contactCheck = checkPreferredContact(contact, method);
   const contactError = contactTouched && contact.trim() ? contactCheck.error : null;
@@ -282,10 +293,6 @@ export function OrderForm({ onOrdered }: Props) {
   const perByn = loyalty?.points_per_byn ?? 10;
   const pointsLimit = loyalty ? spendLimit(loyalty, cartTotal) : 0;
   const pointsUsed = usePoints ? pointsLimit : 0;
-  // Итог к оплате — с копейками, если списаны баллы
-  const payTotal = Math.round((finalPrice - pointsUsed / perByn) * 100) / 100;
-  const payLabel = `${formatSum(payTotal)} BYN`;
-  const pointsEarn = earnPoints(payTotal, loyalty?.earn_step_byn ?? 10);
   const welcomeLocked =
     !!loyalty && loyalty.welcome_left > 0 && cartTotal < (loyalty.welcome_min_order_byn ?? 0);
 
@@ -305,10 +312,19 @@ export function OrderForm({ onOrdered }: Props) {
   const steamRegions = Array.from(new Set(steamItemRegions)).join(', ');
   // Steam — не PlayStation: аккаунт PS про него не спрашиваем.
   const needsPsAccount = items.length > xboxOffers.length + steamCount;
+  // Создание аккаунта: порог считаем по товарам до промокода и баллов, сами
+  // скидки на услугу не действуют. Так же считает сервер (account_service.py).
+  const wantsAccount = needsPsAccount && newAccount;
+  const accountPrice = newAccountFee(cartTotal, accountTerms);
+  const accountLeft = leftToFreeAccount(cartTotal, accountTerms);
+  const accountFee = wantsAccount ? accountPrice : 0;
+  // Итог к оплате — с копейками, если списаны баллы
+  const payTotal = Math.round((finalPrice - pointsUsed / perByn + accountFee) * 100) / 100;
+  const payLabel = `${formatSum(payTotal)} BYN`;
+  const pointsEarn = earnPoints(payTotal, loyalty?.earn_step_byn ?? 10);
   const xboxOwn = xboxOffers.some((o) => o.account === 'own');
   const xboxNew = xboxOffers.some((o) => o.account === 'new');
-  const psAccountOk =
-    !needsPsAccount || (hasAccount !== null && (hasAccount === false || !!psEmail.trim()));
+  const psAccountOk = !needsPsAccount || newAccount || !!psEmail.trim();
   const msAccountOk = !xboxOwn || !!msEmail.trim();
   const steamOk = steamCount === 0 || steamLogin.trim().length >= 3;
 
@@ -329,17 +345,15 @@ export function OrderForm({ onOrdered }: Props) {
     ? 'Укажите имя'
     : !contactCheck.ok
       ? method === 'telegram' ? 'Укажите ник Telegram' : 'Укажите номер телефона'
-      : needsPsAccount && hasAccount === null
-        ? 'Выберите: есть аккаунт или нужен новый'
-        : needsPsAccount && hasAccount && !psEmail.trim()
-          ? 'Укажите email аккаунта PlayStation'
-          : !msAccountOk
-            ? 'Укажите email аккаунта Microsoft'
-            : !steamOk
-              ? 'Укажите логин Steam'
+      : !psAccountOk
+        ? 'Укажите email аккаунта PS или создайте новый'
+        : !msAccountOk
+          ? 'Укажите email аккаунта Microsoft'
+          : !steamOk
+            ? 'Укажите логин Steam'
             : promoState.status === 'checking'
-            ? 'Проверяем промокод…'
-            : '';
+              ? 'Проверяем промокод…'
+              : '';
 
   // Высота закреплённой панели — Chat FAB поднимается на неё (см. SupportChat).
   // Та же переменная, что использует sticky-CTA на странице товара.
@@ -419,15 +433,16 @@ export function OrderForm({ onOrdered }: Props) {
               : '',
             comment.trim(),
             promoOk
-              ? `Промокод ${promoCode} (−${promoLabel}): итог со скидкой ${finalPrice} BYN вместо ${cartTotal} BYN`
+              ? `Промокод ${promoCode} (−${promoLabel}): итог со скидкой ${finalPrice + accountFee} BYN вместо ${cartTotal + accountFee} BYN${accountFee > 0 ? `, из них ${accountFee} BYN за создание аккаунта` : ''}`
               : '',
           ]
             .filter(Boolean)
             .join(' | ') || undefined,
         region: getClientRegion(),
-        account_type: (needsPsAccount ? hasAccount : xboxOwn || steamCount > 0) ? 'my_account' : 'no_account',
-        ps_email: needsPsAccount && hasAccount ? psEmail.trim() : undefined,
-        ps_password: needsPsAccount && hasAccount ? psPassword : undefined,
+        account_type: (needsPsAccount ? !newAccount : xboxOwn || steamCount > 0) ? 'my_account' : 'no_account',
+        ps_email: needsPsAccount && !newAccount ? psEmail.trim() : undefined,
+        ps_password: needsPsAccount && !newAccount ? psPassword : undefined,
+        new_account: wantsAccount,
         // При алиасе (PLUS5, LEVEL5) уходит настоящий код, выданный
         // сервером, — само слово-алиас серверу неизвестно.
         // Баллы и промокод не суммируются: со списанием баллов код не отправляем
@@ -518,7 +533,7 @@ export function OrderForm({ onOrdered }: Props) {
       .map((i) => `${i.title}${i.edition_name ? ` (${i.edition_name})` : ''} × ${i.qty}`)
       .join('\n');
     const tgLink = getManagerLink(
-      `Заказ:\n${orderSummary}\n\nИмя: ${name}\nСпособ связи: ${method ? CONTACT_LABELS[method] : 'Не выбран'}\nКонтакт: ${contactCheck.normalized || contact}${comment ? `\nКомментарий: ${comment}` : ''}`
+      `Заказ:\n${orderSummary}${wantsAccount ? `\nСоздать новый аккаунт PlayStation: ${accountFee > 0 ? `${accountFee} BYN` : 'бесплатно'}` : ''}\n\nИмя: ${name}\nСпособ связи: ${method ? CONTACT_LABELS[method] : 'Не выбран'}\nКонтакт: ${contactCheck.normalized || contact}${comment ? `\nКомментарий: ${comment}` : ''}`
     );
 
     return (
@@ -613,31 +628,34 @@ export function OrderForm({ onOrdered }: Props) {
             Аккаунт PlayStation <span className="text-accent">*</span>
           </p>
 
-          <div
-            role="radiogroup"
-            aria-label="Тип аккаунта PlayStation"
-            className="grid grid-cols-2 gap-2"
+          <label
+            className={clsx(
+              'flex cursor-pointer items-start gap-3 rounded-control border p-3.5 transition-colors',
+              newAccount ? 'border-accent bg-accent/10' : 'border-border bg-surface-2 hover:border-accent/50'
+            )}
           >
-            {[
-              { value: false, label: 'Нужен новый' },
-              { value: true, label: 'Свой аккаунт' },
-            ].map((o) => (
-              <label key={String(o.value)} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="account_type"
-                  className="peer sr-only"
-                  checked={hasAccount === o.value}
-                  onChange={() => setHasAccount(o.value)}
-                />
-                <span className="flex min-h-[44px] items-center justify-center rounded-control border border-border bg-surface-2 px-3 text-center text-sm font-medium text-text-secondary transition-colors peer-checked:border-accent peer-checked:bg-accent/10 peer-checked:text-text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-                  {o.label}
+            <input
+              type="checkbox"
+              checked={newAccount}
+              onChange={(e) => setNewAccount(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="flex justify-between gap-3 text-sm font-medium text-text-primary">
+                <span>Создать новый аккаунт</span>
+                <span className="shrink-0 font-bold text-accent">
+                  {accountPrice > 0 ? `${formatSum(accountPrice)} BYN` : 'Бесплатно'}
                 </span>
-              </label>
-            ))}
-          </div>
+              </span>
+              <span className="mt-1 block text-xs leading-relaxed text-text-secondary" aria-live="polite">
+                Создадим аккаунт PlayStation и передадим данные вместе с заказом. При покупке от{' '}
+                {formatSum(accountTerms.freeFrom)} BYN это бесплатно
+                {accountLeft > 0 ? `: добавьте товаров ещё на ${formatSum(accountLeft)} BYN.` : '.'}
+              </span>
+            </span>
+          </label>
 
-          {hasAccount === true && (
+          {!newAccount && (
             <div className="space-y-2.5">
               <div>
                 <label
@@ -660,12 +678,6 @@ export function OrderForm({ onOrdered }: Props) {
                 Пароль здесь не нужен.
               </p>
             </div>
-          )}
-
-          {hasAccount === false && (
-            <p className="text-xs text-text-secondary">
-              Создадим аккаунт и передадим данные вместе с игрой.
-            </p>
           )}
         </div>
         )}
@@ -926,6 +938,14 @@ export function OrderForm({ onOrdered }: Props) {
               <span className="text-text-secondary">Оплата баллами</span>
               <span className="text-right font-medium text-accent">
                 <CurrencyPrice byn={-pointsUsed / perByn} base={`−${formatSum(pointsUsed / perByn)} BYN`} showEquivalent />
+              </span>
+            </div>
+          )}
+          {wantsAccount && (
+            <div className="flex justify-between gap-2 text-sm">
+              <span className="text-text-secondary">Создание аккаунта PlayStation</span>
+              <span className="text-right font-medium text-text-primary">
+                {accountFee > 0 ? <CurrencyPrice byn={accountFee} showEquivalent /> : 'Бесплатно'}
               </span>
             </div>
           )}
