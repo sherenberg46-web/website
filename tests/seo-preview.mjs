@@ -29,6 +29,7 @@ const products = [
   { ...base, id:116, title:'PSN 1000 UAH', product_type:'topup' },
   { ...base, id:117, title:'Fixture Unknown subscription', product_type:'subscription' },
   { ...base, id:118, title:'Fixture TR duplicate', region:'TR', canonical_id:101 },
+  { ...base, id:119, title:'Fixture cheap game', price_byn:25 },
   { ...base, id:99637, title:'Winx Club - Moonlight Quest', platform:'PS4', price_byn:145 },
   { ...base, id:91967, title:'Стандартное издание EA SPORTS FC™ 27 для PS4 и PS5', platform:'PS4, PS5', price_byn:234 },
   { ...base, id:88258, title:'Train Sim World® 6: Обновлённый маршрут Great Western Express', platform:'PS4, PS5', price_byn:111 },
@@ -84,6 +85,7 @@ const mock = http.createServer(async (req,res) => {
   }
   if(path==='/loyalty/me')return send({enabled:true,balance:50,points_per_byn:10,earn_step_byn:10,max_spend_share:.25,welcome_left:0,welcome_min_order_byn:null});
   if(path==='/web-orders/cart-promo')return send({code:'FIXTURE',percent:5});
+  if(path==='/settings')return send({new_account_price_byn:10,new_account_free_from_byn:50});
   if(path==='/recommendations/view')return send({ok:true});
   return send([]);
 });
@@ -254,7 +256,11 @@ try{
   assert.equal(await page.locator('#of-contact').getAttribute('type'),'tel');
   await page.getByRole('button',{name:'Telegram',exact:true}).click();
   await page.locator('#of-contact').fill('@fixture_test');
-  await page.getByText('Нужен новый',{exact:true}).click();
+  const newAccount=page.getByRole('checkbox',{name:/^Создать новый аккаунт/});
+  await page.getByRole('checkbox',{name:/^Создать новый аккаунт Бесплатно/}).waitFor();
+  assert.equal(await newAccount.isChecked(),false,'New account is opt-in');
+  await newAccount.check();
+  assert.equal(await page.locator('#of-email').count(),0,'No PS email for a new account');
   assert.equal(await page.locator('#of-promo').isVisible(),false);
   assert.equal(await page.locator('#of-comment').isVisible(),false);
   const promoBlock=page.locator('summary').filter({hasText:'Промокод или баллы'});
@@ -274,6 +280,8 @@ try{
   assert.equal(orders[0].contact,'@fixture_test');
   assert.equal(orders[0].region,'UA');
   assert.equal(orders[0].account_type,'no_account');
+  assert.equal(orders[0].new_account,true);
+  assert.equal(orders[0].ps_email,undefined);
   assert.equal(orders[0].ga4,undefined);
   assert.equal(orders[0].promo_code,'FIXTURE');
   assert.equal(orders[0].points_to_spend,undefined);
@@ -292,7 +300,8 @@ try{
   await desk.locator('#of-name').fill('Тестовый покупатель');
   await desk.getByRole('button',{name:'Viber',exact:true}).click();
   await desk.locator('#of-contact').fill('+375 29 0000000');
-  await desk.getByText('Свой аккаунт',{exact:true}).click();
+  assert.equal(await desk.getByRole('checkbox',{name:/^Создать новый аккаунт/}).isChecked(),false);
+  assert.equal(await desk.getByRole('button',{name:'Отправить заявку · 90 BYN',exact:true}).isDisabled(),true,'Own account needs a PS email');
   await desk.locator('#of-email').fill('buyer@example.com');
   await desk.locator('summary').filter({hasText:'Промокод или баллы'}).click();
   await desk.locator('#of-promo').fill('FIXTURE');
@@ -313,11 +322,58 @@ try{
   assert.match(orders[1].comment,/Способ связи: Viber/);
   assert.match(orders[1].comment,/Тестовый комментарий/);
   assert.equal(orders[1].account_type,'my_account');
+  assert.equal(orders[1].new_account,false);
   assert.equal(orders[1].ps_email,'buyer@example.com');
   assert.equal(orders[1].points_to_spend,50);
   assert.equal(orders[1].promo_code,undefined);
   await desktop.close();
   console.log('Desktop checkout passed: Viber, own PS account, points instead of promo, comment and mock confirmation.');
+
+  // «Создать новый аккаунт»: 10 BYN за покупку до 50 BYN, от 50 BYN бесплатно.
+  const cheap=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await cheap.route('**/*',route=>[origin,apiOrigin].includes(new URL(route.request().url()).origin)?route.continue():route.abort());
+  const low=await cheap.newPage();
+  await low.goto(origin+'/games/ps/119',{waitUntil:'domcontentloaded'});
+  await low.getByRole('button',{name:'Отклонить все',exact:true}).click();
+  await low.locator('button[aria-label="Добавить в корзину"]').click();
+  await low.locator('button[aria-label="Оформить заказ"]').click();
+  await low.waitForURL('**/cart');
+  await low.locator('#of-name').fill('Тестовый покупатель');
+  await low.locator('#of-contact').fill('+375290000000');
+  const paid=low.getByRole('checkbox',{name:/^Создать новый аккаунт 10 BYN/});
+  const free=low.getByRole('checkbox',{name:/^Создать новый аккаунт Бесплатно/});
+  const send=sum=>low.getByRole('button',{name:'Отправить заявку · '+sum+' BYN',exact:true});
+  await paid.waitFor();
+  assert.equal(await paid.isChecked(),false);
+  await low.getByText(/добавьте товаров ещё на 25 BYN/).waitFor();
+  await low.locator('#of-email').waitFor({state:'visible'});
+  assert.equal(await send(25).isDisabled(),true,'Without the option a PS email is required');
+  await low.getByText('Укажите email аккаунта PS или создайте новый',{exact:true}).first().waitFor();
+  await paid.check();
+  await send(35).waitFor();
+  assert.equal(await low.locator('#of-email').count(),0);
+  assert.equal(await send(35).isEnabled(),true,'With the option no PS email is needed');
+  await low.getByRole('button',{name:'Увеличить количество',exact:true}).click();
+  await free.waitFor();
+  assert.equal(await free.isChecked(),true);
+  await send(50).waitFor();
+  await low.getByRole('button',{name:'Уменьшить количество',exact:true}).click();
+  await paid.waitFor();
+  await paid.uncheck();
+  await send(25).waitFor();
+  await low.locator('#of-email').waitFor({state:'visible'});
+  assert.equal(await send(25).isDisabled(),true);
+  await paid.check();
+  await send(35).click();
+  await low.getByText('№1234',{exact:true}).waitFor({state:'visible'});
+  assert.equal(orders.length,3);
+  assert.equal(orders[2].items[0].product_id,119);
+  assert.equal(orders[2].items[0].qty,1);
+  assert.equal(orders[2].new_account,true);
+  assert.equal(orders[2].account_type,'no_account');
+  assert.equal(orders[2].ps_email,undefined);
+  await cheap.close();
+  console.log('New PS account option passed: 10 BYN below 50 BYN, free from 50 BYN, PS email required without it.');
 
 }finally{
   await browser?.close();
