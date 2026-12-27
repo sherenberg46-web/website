@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { guides } from '../guides-data';
-import { guidePublished, guideRelated, guideMetadataOverrides } from '../guide-seo';
+import { guidePublished, guideRelated, guideMetadataOverrides, guideUpdated } from '../guide-seo';
+import { GtaGuideOffer } from '@/components/guides/GtaGuideOffer';
 import { jsonLd } from '@/lib/json-ld';
 import { getSiteUrl } from '@/lib/site-url';
 
@@ -30,6 +31,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const g = guides.find((x) => x.slug === slug);
   if (!g) notFound();
   const published = guidePublished[g.slug];
+  const updated = guideUpdated[g.slug];
   const siteUrl = getSiteUrl();
   const url = `${siteUrl}/guides/${g.slug}`;
   const related = (guideRelated[g.slug] ?? []).flatMap((slug) => {
@@ -47,6 +49,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     author: { '@type': 'Organization', name: 'GAME STORE', url: siteUrl },
     publisher: { '@type': 'Organization', name: 'GAME STORE', url: siteUrl },
     ...(published ? { datePublished: published } : {}),
+    ...(updated ? { dateModified: updated } : {}),
   };
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -66,6 +69,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         <p className="mt-3 text-sm text-text-secondary">
           Автор: GAME STORE
           {published && <> · Опубликовано: <time dateTime={published}>{published.split('-').reverse().join('.')}</time></>}
+          {updated && <> · Обновлено: <time dateTime={updated}>{updated.split('-').reverse().join('.')}</time></>}
         </p>
         {g.slug === 'kak-kupit-igru-ps5-v-belarusi' && (
           <div className="mt-5 flex flex-wrap gap-2" aria-label="Каталог PlayStation">
@@ -73,6 +77,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <Link className="btn btn-secondary" href="/games/ps4">Посмотреть игры PS4</Link>
           </div>
         )}
+        {g.slug === 'kak-kupit-gta-6-v-belarusi' && <GtaGuideOffer />}
         <div className="mt-6" dangerouslySetInnerHTML={{ __html: g.bodyHtml }} />
       </article>
       <section className="mt-8 rounded-xl border border-border bg-bg-card p-4">

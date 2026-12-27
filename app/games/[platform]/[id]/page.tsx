@@ -33,7 +33,8 @@ import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
 import { GameCover } from '@/components/products/GameCover';
 import { BackButton } from '@/components/ui/BackButton';
-import { gtaViCardCopy, gtaViSeo } from '@/lib/gta-vi-copy';
+import { gtaViCardCopy, gtaViHeading, gtaViSeo } from '@/lib/gta-vi-copy';
+import { GtaViDetails } from '@/components/products/GtaViDetails';
 
 export const dynamic = 'force-dynamic';
 
@@ -145,6 +146,8 @@ export default async function GamePage({ params }: Props) {
   }
 
   ({ product, editions } = gtaViCardCopy(product, editions));
+  // Имя для покупателя и поиска. product.title уходит в корзину и заказ — его не трогаем.
+  const heading = gtaViHeading(product.id) ?? product.title;
 
   // Отзывы покупателей (только одобренные) — для честной разметки Google.
   // Отдельно об игре и отдельно о магазине: первые бывают редко и только у
@@ -204,7 +207,7 @@ export default async function GamePage({ params }: Props) {
   // If neither an offer nor real product reviews exist, omit only Product JSON-LD.
   const brand = verifiedProductBrand(product);
   const jsonLd = buildProductJsonLd({
-    product, editions, region, reviews, canonical, description: ldDescription,
+    product: { ...product, title: heading }, editions, region, reviews, canonical, description: ldDescription,
     image: imageUrl, platforms,
   });
 
@@ -269,7 +272,7 @@ export default async function GamePage({ params }: Props) {
                 срезало верх с логотипом и низ с возрастным рейтингом. */}
             <div className="relative aspect-[3/4] max-w-sm mx-auto lg:mx-0 rounded-card overflow-hidden bg-surface-2">
               {/* Обложка меняется вместе с выбранным изданием — см. GameCover. */}
-              <GameCover productId={product.id} src={imageUrl} alt={product.title} />
+              <GameCover productId={product.id} src={imageUrl} alt={heading} />
               {product.discount_pct > 0 && (
                 <div className="absolute top-3 left-3">
                   <Badge variant="new">-{Math.round(product.discount_pct)}%</Badge>
@@ -294,7 +297,7 @@ export default async function GamePage({ params }: Props) {
             </div>
 
             <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-text-primary">
-              {product.title}
+              {heading}
             </h1>
             {brand && <p className="text-sm text-text-secondary">Бренд: {brand}</p>}
 
@@ -352,6 +355,8 @@ export default async function GamePage({ params }: Props) {
             {cleanDescription && <GameDescription text={cleanDescription} />}
           </div>
         </div>
+
+        <GtaViDetails productId={product.id} editions={editions} region={trGameBlocked ? 'TR' : region} />
 
         {/* DLC */}
         {dlc.length > 0 && (

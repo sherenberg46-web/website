@@ -8,6 +8,11 @@ export const guidePublished: Record<string, string> = {
   'psn-ukraina-ili-turciya': '2026-11-29',
 };
 
+/** Дата последней заметной правки текста. Ставим только при настоящей правке. */
+export const guideUpdated: Record<string, string> = {
+  'kak-kupit-gta-6-v-belarusi': '2026-12-27',
+};
+
 export const guideRelated: Record<string, string[]> = {
   'kak-kupit-igru-ps5-v-belarusi': ['kak-oplatit-igry-cherez-erip', 'psn-ukraina-ili-turciya', 'kak-kupit-ps-plus-v-belarusi', 'kak-kupit-gta-6-v-belarusi'],
   'kak-oplatit-igry-cherez-erip': ['kak-kupit-igru-ps5-v-belarusi', 'kak-kupit-ps-plus-v-belarusi', 'kak-popolnit-psn-turciya-v-belarusi'],
