@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { catalogIndexing } from '@/lib/catalog-seo';
+import { listDescription } from '@/lib/seo';
 import { permanentRedirect, notFound } from 'next/navigation';
 import { getCategories, getProductGenres, getProducts, getProductCount } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
@@ -76,7 +77,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       page > 1
         ? `Игры ${conf.label} — страница ${page}`
         : `Игры ${conf.label} — купить в Беларуси`,
-    description: conf.intro,
+    description: listDescription(conf.intro, page),
     // Своя посадочная под платформу: под запрос «купить игры <платформа>»
     // это отдельная страница, а не фильтр каталога.
     alternates: { canonical },

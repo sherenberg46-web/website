@@ -22,7 +22,7 @@ import { GameDescription } from '@/components/products/GameDescription';
 import { KeyFacts } from '@/components/products/KeyFacts';
 import { ProductFaq } from '@/components/products/ProductFaq';
 import { productFaq } from '@/lib/product-faq';
-import { productSeoDescription, productSeoTitle } from '@/lib/seo';
+import { productSeoDescription, productSeoTitle, trProductSeo } from '@/lib/seo';
 import { buildProductJsonLd, initialProductPrice, isTopupOnlyGame, verifiedProductBrand } from '@/lib/catalog-seo';
 import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
@@ -68,8 +68,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const topupOnly = isTopupOnlyGame(product, metadataRegion);
     const metadataPrice = topupOnly ? null : initialProductPrice(product, await getProductEditions(id, metadataRegion), metadataRegion);
     const gta = topupOnly ? null : gtaViSeo(product.id);
-    const seoTitle = topupOnly ? `${title} — PS Store Турция` : gta?.title ?? productSeoTitle(title, product.platform);
-    const desc = topupOnly ? `${title} для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0,160) : productSeoDescription({
+    const twin = product.has_platform_twin === true;
+    const tr = topupOnly ? trProductSeo(title, product.platform, twin) : null;
+    const seoTitle = tr?.title ?? gta?.title ?? productSeoTitle(title, product.platform, twin);
+    const desc = tr?.description ?? productSeoDescription({
       title: gta?.descName ?? title,
       platform: product.platform,
       price: metadataPrice,

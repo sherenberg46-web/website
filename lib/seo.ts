@@ -17,7 +17,7 @@
 /** Сколько знаков остаётся на сам заголовок с учётом « | GAME STORE». */
 const TITLE_BUDGET = 47;
 
-export function productSeoTitle(title: string, platform?: string | null): string {
+export function productSeoTitle(title: string, platform?: string | null, hasPlatformTwin = false): string {
   const plat = (platform || '').trim();
   const variants = plat
     ? [
@@ -38,7 +38,27 @@ export function productSeoTitle(title: string, platform?: string | null): string
   // повод отказываться от слова, ради которого всё затевалось: Google
   // показывает первые шестьдесят знаков, и «Купить» должно попасть в них,
   // даже если хвост названия не попадёт.
-  return variants.find((v) => v.length <= TITLE_BUDGET) ?? `Купить ${title}`;
+  //
+  // Исключение: рядом есть карточка с тем же названием для другой консоли.
+  // Без консоли у обеих страниц выходил один и тот же заголовок, и поисковик
+  // считал их копиями. Лишние знаки здесь дешевле: уникальность важнее.
+  return variants.find((v) => v.length <= TITLE_BUDGET)
+    ?? (plat && hasPlatformTwin ? `Купить ${title} для ${plat}` : `Купить ${title}`);
+}
+
+/** Заголовок и описание турецкой карточки, которую покупают через пополнение. */
+export function trProductSeo(title: string, platform?: string | null, hasPlatformTwin = false) {
+  const plat = (platform || '').trim();
+  const name = plat && hasPlatformTwin ? `${title} для ${plat}` : title;
+  return {
+    title: `${name} — PS Store Турция`,
+    description: `${title} для ${plat && hasPlatformTwin ? plat : 'PlayStation'}: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.`.slice(0, 160),
+  };
+}
+
+/** Описание страницы списка: со второй страницы добавляем её номер, чтобы описания не повторялись. */
+export function listDescription(text: string, page: number): string {
+  return page > 1 ? `Страница ${page}. ${text}` : text;
 }
 
 interface DescOpts {

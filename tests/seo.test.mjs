@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildProductJsonLd, initialProductPrice, catalogIndexing } from '../lib/catalog-seo.ts';
 import { jsonLd } from '../lib/json-ld.ts';
+import { productSeoTitle, trProductSeo, listDescription } from '../lib/seo.ts';
 
 const product = { id: 1, title: 'Example game', region: 'UA', product_type: 'game', price_byn: 100, price_byn_tr: 120, is_preorder: false };
 const noReviews = { count: 0, average: 0, items: [] };
@@ -155,4 +156,30 @@ test('robots.txt gives Yandex its own complete block', async () => {
   assert.doesNotMatch(all, /Clean-param/);
   assert.match(yandex, /\nClean-param: utm_source&.*yclid/);
   assert.ok(text.includes('\nSitemap: https://www.gamesstore.by/sitemap-index.xml\n'));
+});
+
+test('cards of one game for PS4 and PS5 get different titles, other titles stay', () => {
+  const long = 'Hunting Simulator 2 Elite Edition';
+  assert.equal(productSeoTitle(long, 'PS4'), `Купить ${long}`); // одна карточка: как было
+  assert.equal(productSeoTitle(long, 'PS4', true), `Купить ${long} для PS4`);
+  assert.equal(productSeoTitle(long, 'PS5', true), `Купить ${long} для PS5`);
+  // Где консоль и так помещается, признак ничего не меняет.
+  for (const [name, plat] of [['PRAGMATA', 'PS5'], ['God of War', 'PS4']]) {
+    assert.equal(productSeoTitle(name, plat, true), productSeoTitle(name, plat));
+  }
+  assert.equal(productSeoTitle(long, null, true), productSeoTitle(long, null));
+});
+test('Turkish PS4 and PS5 cards differ in title and description; single cards unchanged', () => {
+  assert.deepEqual(trProductSeo('Game', 'PS5'), {
+    title: 'Game — PS Store Турция',
+    description: 'Game для PlayStation: цена в турецких лирах, подбор кодов PSN и оплата пополнения в BYN.',
+  });
+  const a = trProductSeo('Game', 'PS4', true), b = trProductSeo('Game', 'PS5', true);
+  assert.equal(a.title, 'Game для PS4 — PS Store Турция');
+  assert.notEqual(a.title, b.title);
+  assert.notEqual(a.description, b.description);
+});
+test('list pages from the second one name the page in the description', () => {
+  assert.equal(listDescription('Каталог.', 1), 'Каталог.');
+  assert.equal(listDescription('Каталог.', 3), 'Страница 3. Каталог.');
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { catalogIndexing } from '@/lib/catalog-seo';
+import { listDescription } from '@/lib/seo';
 import { Suspense } from 'react';
 import { getProducts, getProductCount, getProductGenres } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
@@ -14,7 +15,7 @@ export async function generateMetadata({searchParams}: Props): Promise<Metadata>
   const {page,canonical,noindex}=catalogIndexing('/preorders',await searchParams,PAGE_SIZE);
   return {
     title: 'Предзаказ игр PS4 и PS5 в Беларуси' + (page>1 ? ' — страница '+page : ''),
-    description: 'Предстоящие релизы PlayStation. Выбирайте игру и издание, смотрите даты выхода и цены в каталоге.',
+    description: listDescription('Предстоящие релизы PlayStation. Выбирайте игру и издание, смотрите даты выхода и цены в каталоге.', page),
     alternates:{canonical},
     ...(noindex ? {robots:{index:false,follow:true}} : {}),
   };

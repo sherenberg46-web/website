@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { catalogIndexing } from '@/lib/catalog-seo';
+import { listDescription } from '@/lib/seo';
 import { Suspense } from 'react';
 import { getProducts, getProductCount, getProductGenres, getSaleCollections } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
@@ -15,7 +16,7 @@ export async function generateMetadata({searchParams}: Props): Promise<Metadata>
   const {page,canonical,noindex}=catalogIndexing('/sale',await searchParams,PAGE_SIZE);
   return {
     title: 'Скидки на игры PS4 и PS5 в Беларуси' + (page>1 ? ' — страница '+page : ''),
-    description: 'Распродажа цифровых игр PlayStation 4 и 5. Смотрите актуальные скидки и цены в BYN, выбирайте игры по платформе и жанру.',
+    description: listDescription('Распродажа цифровых игр PlayStation 4 и 5. Смотрите актуальные скидки и цены в BYN, выбирайте игры по платформе и жанру.', page),
     alternates:{canonical},
     ...(noindex ? {robots:{index:false,follow:true}} : {}),
   };

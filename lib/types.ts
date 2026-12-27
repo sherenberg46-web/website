@@ -107,6 +107,11 @@ export interface Product {
    * null — карточка сама основная. Приходит только с /products/{id}.
    */
   canonical_id?: number | null;
+  /**
+   * Есть карточка с тем же названием для другой консоли (PS4 и PS5 отдельно).
+   * Тогда заголовок страницы обязан назвать консоль. Только /products/{id}.
+   */
+  has_platform_twin?: boolean;
 }
 
 export interface Banner {

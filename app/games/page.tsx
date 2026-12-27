@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { catalogIndexing } from '@/lib/catalog-seo';
+import { listDescription } from '@/lib/seo';
 import { getCategories, getProductGenres, getProducts, getProductCount } from '@/lib/api';
 import { getRegion } from '@/lib/region-server';
 import { CatalogFilters } from '@/components/products/CatalogFilters';
@@ -16,7 +17,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const {page,canonical,noindex} = catalogIndexing('/games',await searchParams,PAGE_SIZE);
   return {
     title: page>1 ? `Игры PS4 и PS5 — страница ${page}` : 'Купить игры PS4 и PS5 в Беларуси — каталог',
-    description: 'Каталог цифровых игр PlayStation 4 и 5: новинки, скидки и предзаказы. Выберите игру по жанру и цене в BYN, оплатите удобным способом.',
+    description: listDescription('Каталог цифровых игр PlayStation 4 и 5: новинки, скидки и предзаказы. Выберите игру по жанру и цене в BYN, оплатите удобным способом.', page),
     alternates: { canonical },
     ...(noindex ? {robots:{index:false,follow:true}} : {}),
   };
