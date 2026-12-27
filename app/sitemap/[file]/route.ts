@@ -33,6 +33,7 @@ const STATIC_PAGES: {
   { path: '/xbox', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/steam', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/how-to-buy', priority: 0.5, changeFrequency: 'weekly' },
+  { path: '/payment', priority: 0.5, changeFrequency: 'weekly' },
   // Гайды — SEO-статьи с покупательским намерением, обновляются редко.
   { path: '/guides', priority: 0.7, changeFrequency: 'weekly' },
   ...guides.map(g => ({ path: '/guides/' + g.slug, priority: 0.7, changeFrequency: 'weekly' as const })),

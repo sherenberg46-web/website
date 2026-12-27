@@ -16,6 +16,7 @@ const SHOP_LINKS = [
 
 const INFO_LINKS = [
   { href: '/how-to-buy', label: 'Как купить' },
+  { href: '/payment', label: 'Оплата и доставка' },
   { href: '/guides', label: 'Гайды' },
   { href: '/guarantees', label: 'Гарантии' },
   { href: '/contacts', label: 'Контакты' },

@@ -7,8 +7,9 @@ import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { SocialLinks } from '@/components/layout/SocialLinks';
 
 export const metadata: Metadata = {
-  title: 'Контакты',
-  description: 'Свяжитесь с нами — Telegram, email. Ответим быстро.',
+  title: 'Контакты магазина в Беларуси',
+  description:
+    `Телефон и Viber ${COMPANY.phoneDisplay}, Telegram и реквизиты магазина игр PlayStation. Могилёв, работаем по всей Беларуси, ежедневно с 10:00 до 22:00.`,
   alternates: { canonical: '/contacts' },
 };
 
@@ -119,6 +120,9 @@ export default function ContactsPage() {
             </p>
           </address>
           <div className="mt-4 pt-4 border-t border-border flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <Link href="/payment" className="text-accent hover:underline">
+              Оплата и доставка
+            </Link>
             <Link href="/offer" className="text-accent hover:underline">
               Публичная оферта
             </Link>

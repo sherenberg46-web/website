@@ -143,3 +143,16 @@ test('reported product titles keep real offers and verified brand', () => {
   assert.equal(make({product:{...product,title:'A guide to EA SPORTS FC 27'}}).brand.name,'PlayStation');
   assert.equal(make({product:{...product,title:'Стандартное издание EA SPORTS FC 27',brand:'Verified brand'}}).brand.name,'Verified brand');
 });
+
+test('robots.txt gives Yandex its own complete block', async () => {
+  const { robotsTxt } = await import('../lib/robots-txt.ts');
+  const text = robotsTxt('https://www.gamesstore.by');
+  const [all, yandex] = text.split('\n\n');
+  const rules = block => block.split('\n').filter(line => /^(Allow|Disallow):/.test(line));
+  assert.deepEqual(rules(all), ['Allow: /', 'Disallow: /cart', 'Disallow: /favourites', 'Disallow: /*?search=']);
+  assert.match(yandex, /^User-agent: Yandex\n/);
+  assert.deepEqual(rules(yandex), rules(all), 'Yandex ignores the * block, so its own block must repeat every rule');
+  assert.doesNotMatch(all, /Clean-param/);
+  assert.match(yandex, /\nClean-param: utm_source&.*yclid/);
+  assert.ok(text.includes('\nSitemap: https://www.gamesstore.by/sitemap-index.xml\n'));
+});
