@@ -127,6 +127,32 @@ test('sitemap part names, escaping and temporary failures', async () => {
   assert.equal(failure.headers.get('retry-after'),'300');
 });
 
+test('sitemap list and count are never served from a saved copy', async () => {
+  // lib/api.ts импортирует соседний модуль без расширения — так его находит Next, но не node.
+  const { registerHooks } = await import('node:module');
+  const hooks = registerHooks({
+    resolve: (specifier, context, next) =>
+      next(/^\.\.?\/[\w/-]+$/.test(specifier) ? `${specifier}.ts` : specifier, context),
+  });
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), revalidate: init.next.revalidate });
+    return Response.json(String(url).endsWith('/count') ? { count: 1 } : [{ id: 1, platform: 'PS5', updated_at: null }]);
+  };
+  try {
+    const { getSitemapCount, getSitemapEntries } = await import('../lib/api.ts');
+    assert.equal(await getSitemapCount(), 1);
+    assert.equal((await getSitemapEntries(5000, 5000))[0].id, 1);
+    assert.equal(calls.length, 2);
+    assert.ok(calls[1].url.endsWith('/products/sitemap?limit=5000&offset=5000'));
+    for (const call of calls) assert.equal(call.revalidate, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+    hooks.deregister();
+  }
+});
+
 test('reported product titles keep real offers and verified brand', () => {
   for (const [id,title,price,brand] of [
     [99637,'Winx Club - Moonlight Quest',145,'Balio Studio'],

@@ -106,6 +106,10 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
  * возвращает карточку целиком — описание, издания, пересчитанные цены по
  * регионам. На сорока трёх тысячах товаров это десятки мегабайт в память
  * ради списка чисел, а память в этом проекте — основная статья счёта.
+ *
+ * Без кэша, как и карточка товара. С кэшем первый запрос после паузы получал
+ * сохранённый список любой давности, и Google забирал карту сайта с играми,
+ * которые утренняя сверка уже скрыла: их адреса отвечают 404.
  */
 export interface SitemapEntry {
   id: number;
@@ -115,13 +119,13 @@ export interface SitemapEntry {
 
 export async function getSitemapEntries(limit = 5000, offset = 0): Promise<SitemapEntry[]> {
   return apiFetch<SitemapEntry[]>(`/products/sitemap?limit=${limit}&offset=${offset}`, {
-    revalidate: 300,
+    revalidate: 0,
   });
 }
 
 export async function getSitemapCount(): Promise<number> {
   const res = await apiFetch<{ count: number }>('/products/sitemap/count', {
-    revalidate: 300,
+    revalidate: 0,
   });
   if (!Number.isSafeInteger(res?.count) || res.count < 0) throw new Error('Invalid sitemap count');
   return res.count;
