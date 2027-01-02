@@ -209,3 +209,25 @@ test('list pages from the second one name the page in the description', () => {
   assert.equal(listDescription('Каталог.', 1), 'Каталог.');
   assert.equal(listDescription('Каталог.', 3), 'Страница 3. Каталог.');
 });
+
+test('Ukrainian top-up pages never promise a code, other regions never ask for a password', async () => {
+  const { topupFaq } = await import('../lib/topup-faq.ts');
+  const { TOPUP_LANDINGS, isUkraineTopup } = await import('../lib/topup-landing.ts');
+  const { productFaq } = await import('../lib/product-faq.ts');
+  const text = (items) => items.map((f) => `${f.q} ${f.a}`).join(' ');
+  const card = (ukraineTopup) => text(productFaq({ region: 'UA', isPreorder: false, hasEditions: false, productType: 'topup', ukraineTopup }));
+
+  assert.match(text(topupFaq('UA')), /пополняет менеджер/);
+  assert.doesNotMatch(text(topupFaq('UA')), /полученным кодом|Активировать код/);
+  for (const region of ['TR', 'PL', 'IN']) assert.doesNotMatch(text(topupFaq(region)), /почта и пароль/);
+  assert.equal(topupFaq().length, 8);
+  assert.doesNotMatch(`${TOPUP_LANDINGS.ukraine.title} ${TOPUP_LANDINGS.ukraine.description} ${TOPUP_LANDINGS.ukraine.tip}`, /код/i);
+  assert.match(card(true), /пополняет менеджер/);
+  assert.doesNotMatch(card(true), /придёт код|код не сработает/);
+  assert.match(card(false), /Когда придёт код пополнения/);
+
+  assert.ok(isUkraineTopup('Пополнение PlayStation Store UA на 400 гривен'));
+  assert.ok(!isUkraineTopup('Карта пополнения PlayStation Store TL на 250 лир'));
+  assert.ok(!isUkraineTopup('Карта пополнения PSN на 50 злотых (Польша)'));
+  assert.ok(!isUkraineTopup('Карта пополнения PSN на 1000 рупий (Индия)'));
+});

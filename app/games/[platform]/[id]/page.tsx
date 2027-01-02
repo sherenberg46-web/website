@@ -28,6 +28,7 @@ import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
 import { ProductGrid } from '@/components/products/ProductGrid';
+import { isUkraineTopup } from '@/lib/topup-landing';
 import { TrTopupOffer } from '@/components/products/TrTopupOffer';
 import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
@@ -419,6 +420,7 @@ export default async function GamePage({ params }: Props) {
                 isPreorder: !!product.is_preorder,
                 hasEditions: editions.length > 1,
                 productType: product.product_type,
+                ukraineTopup: product.product_type === 'topup' && isUkraineTopup(product.title),
                 russian: !langs.known
                   ? null
                   : langs.hasRussianAudio

@@ -22,6 +22,7 @@ import {
 import { TelegramLoginButton } from '@/components/auth/TelegramLoginButton';
 import { CheckCircle, ExternalLink, Loader2, Phone, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
+import { isUkraineTopup } from '@/lib/topup-landing';
 
 type Status = 'idle' | 'loading' | 'success' | 'error' | 'fallback';
 
@@ -312,6 +313,10 @@ export function OrderForm({ onOrdered }: Props) {
   const steamRegions = Array.from(new Set(steamItemRegions)).join(', ');
   // Steam — не PlayStation: аккаунт PS про него не спрашиваем.
   const needsPsAccount = items.length > xboxOffers.length + steamCount;
+  // Гривны зачисляет менеджер через вход в аккаунт — предупреждаем про пароль.
+  const hasUkraineTopup = items.some(
+    (i) => i.product_type === 'topup' && isUkraineTopup(i.title)
+  );
   // Создание аккаунта: порог считаем по товарам до промокода и баллов, сами
   // скидки на услугу не действуют. Так же считает сервер (account_service.py).
   const wantsAccount = needsPsAccount && newAccount;
@@ -675,7 +680,9 @@ export function OrderForm({ onOrdered }: Props) {
                 />
               </div>
               <p className="rounded-control border border-border bg-surface-2 px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
-                Пароль здесь не нужен.
+                {hasUkraineTopup
+                  ? 'Пароль сюда не вводите. Кошелёк в гривнах пополняет менеджер через вход в аккаунт: пароль передадите ему в переписке после оформления заказа.'
+                  : 'Пароль здесь не нужен.'}
               </p>
             </div>
           )}

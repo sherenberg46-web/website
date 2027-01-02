@@ -2,7 +2,8 @@ import { jsonLd } from '@/lib/json-ld';
 import Link from 'next/link';
 import { getProducts, getManagerLink } from '@/lib/api';
 import { getSiteUrl } from '@/lib/site-url';
-import { TOPUP_FAQ, topupFaqJsonLd } from '@/lib/topup-faq';
+import { COMPANY } from '@/lib/company';
+import { topupFaq, topupFaqJsonLd } from '@/lib/topup-faq';
 import { TopupTabs, type TopupSection } from '@/components/topup/TopupTabs';
 import { ScrollReveal } from '@/components/ui/ScrollReveal';
 import { DataError } from '@/components/ui/DataError';
@@ -25,6 +26,10 @@ function isIN(t: string) {
 
 export async function TopupView({ searchParams, landing }: { searchParams: Record<string, string | string[] | undefined>; landing?: TopupLandingSlug }) {
   const local = landing ? TOPUP_LANDINGS[landing] : undefined;
+  const faq = topupFaq(local?.code);
+  // Общая страница рассказывает про оба способа, страница региона — про свой.
+  const showManager = !local || local.code === 'UA';
+  const showCode = !local || local.code !== 'UA';
   const result = await getProducts({ product_type: 'topup', limit: 100 }).then(products => Array.isArray(products) ? products : null).catch(() => null);
   const all = result ?? [];
   const byPrice = (a: { price_byn: number | null }, b: { price_byn: number | null }) =>
@@ -37,28 +42,28 @@ export async function TopupView({ searchParams, landing }: { searchParams: Recor
       code: 'UA',
       title: 'Украина',
       currency: 'грн',
-      note: 'Пополнение в гривнах — для аккаунтов региона Украина',
+      note: 'Пополнение в гривнах — для аккаунтов региона Украина. Зачисляет менеджер через вход в аккаунт',
       products: pick(isUA),
     },
     {
       code: 'TR',
       title: 'Турция',
       currency: 'лир',
-      note: 'Карты пополнения в лирах — для аккаунтов региона Турция',
+      note: 'Карты пополнения в лирах — для аккаунтов региона Турция. Пришлём код, пароль не нужен',
       products: pick(isTR),
     },
     {
       code: 'PL',
       title: 'Польша',
       currency: 'зл',
-      note: 'Карты пополнения в злотых — для аккаунтов региона Польша',
+      note: 'Карты пополнения в злотых — для аккаунтов региона Польша. Пришлём код, пароль не нужен',
       products: pick(isPL),
     },
     {
       code: 'IN',
       title: 'Индия',
       currency: '₹',
-      note: 'Карты пополнения в рупиях — для аккаунтов региона Индия',
+      note: 'Карты пополнения в рупиях — для аккаунтов региона Индия. Пришлём код, пароль не нужен',
       products: pick(isIN),
     },
   ];
@@ -83,7 +88,7 @@ export async function TopupView({ searchParams, landing }: { searchParams: Recor
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLd(topupFaqJsonLd()) }}
+        dangerouslySetInnerHTML={{ __html: jsonLd(topupFaqJsonLd(faq)) }}
       />
 
       <div className="max-w-5xl mx-auto px-4 py-8">
@@ -96,7 +101,11 @@ export async function TopupView({ searchParams, landing }: { searchParams: Recor
               {local ? `Пополнение PSN — ${local.country} в Беларуси` : 'Пополнение кошелька PSN в Беларуси'}
             </h1>
             <p className="text-text-secondary max-w-xl mx-auto">
-              {local ? `Коды пополнения ${local.account} PlayStation Store в ${local.currency} (${local.iso}). Выберите номинал для своего аккаунта и оплатите в BYN.` : 'Деньги на кошелёк PlayStation Store — и покупайте что угодно сами, по региональным ценам. Оплата в белорусских рублях, код приходит в Telegram.'}
+              {!local
+                ? 'Деньги на кошелёк PlayStation Store — и покупайте что угодно сами, по региональным ценам. Оплата в белорусских рублях. Украинский аккаунт пополняет менеджер, для других регионов код приходит в Telegram.'
+                : local.code === 'UA'
+                  ? 'Пополнение украинского PlayStation Store в гривнах (UAH). Выберите сумму и оплатите в BYN. Менеджер войдёт в ваш аккаунт и зачислит деньги на кошелёк.'
+                  : `Коды пополнения ${local.account} PlayStation Store в ${local.currency} (${local.iso}). Выберите номинал для своего аккаунта и оплатите в BYN.`}
             </p>
           </div>
         </ScrollReveal>
@@ -121,8 +130,8 @@ export async function TopupView({ searchParams, landing }: { searchParams: Recor
 
           <h2>Какой регион выбрать</h2>
           <p>
-            Тот же, что у аккаунта, на котором будете тратить. Карта пополнения жёстко
-            привязана к региону: гривны зачисляются только на украинский аккаунт, лиры —
+            Тот же, что у аккаунта, на котором будете тратить. Пополнение жёстко
+            привязано к региону: гривны зачисляются только на украинский аккаунт, лиры —
             только на турецкий. На аккаунте другого региона код просто не примется.
           </p>
           <p>
@@ -132,19 +141,50 @@ export async function TopupView({ searchParams, landing }: { searchParams: Recor
             <Link href="/how-to-buy">«Как купить»</Link>.
           </p>
 
-          <h2>Как активировать код</h2>
-          <ol>
-            <li>Войдите на консоли под аккаунтом нужного региона.</li>
-            <li>
-              Откройте PlayStation Store и выберите <strong>Активировать код</strong> в
-              меню профиля справа вверху.
-            </li>
-            <li>Введите код — сумма появится на кошельке сразу.</li>
-          </ol>
-          <p>
-            Коды складываются: если нужной суммы нет в списке, активируйте несколько
-            номиналов подряд на один кошелёк.
-          </p>
+          {showManager && (
+            <>
+              <h2>Как пополнить украинский аккаунт</h2>
+              <p>
+                Кошелёк в гривнах пополняет менеджер: он входит в ваш аккаунт, поэтому нужны
+                почта и пароль от него. Код активировать не придётся.
+              </p>
+              <ol>
+                <li>Выберите сумму и оформите заказ. Пароль в форму заказа вводить не нужно.</li>
+                <li>Менеджер напишет вам, подтвердит заказ и пришлёт реквизиты на оплату.</li>
+                <li>
+                  Оплатите заказ и передайте менеджеру в переписке почту и пароль от аккаунта.
+                </li>
+                <li>Менеджер войдёт в аккаунт и зачислит сумму на кошелёк.</li>
+              </ol>
+              <p>
+                <strong>Пароль передавайте только менеджеру</strong>, в Telegram это{' '}
+                {COMPANY.telegramHandle}. Не пишите его в чат с консультантом на сайте и в
+                комментарий к заказу. Перед передачей можно поставить временный пароль, а после
+                пополнения сменить его.
+              </p>
+            </>
+          )}
+
+          {showCode && (
+            <>
+              <h2>{local ? 'Как активировать код' : 'Как активировать код: Турция, Польша, Индия'}</h2>
+              <p>
+                Код приходит в Telegram, вы активируете его сами. Пароль от аккаунта не нужен.
+              </p>
+              <ol>
+                <li>Войдите на консоли под аккаунтом нужного региона.</li>
+                <li>
+                  Откройте PlayStation Store и выберите <strong>Активировать код</strong> в
+                  меню профиля справа вверху.
+                </li>
+                <li>Введите код — сумма появится на кошельке сразу.</li>
+              </ol>
+              <p>
+                Коды складываются: если нужной суммы нет в списке, активируйте несколько
+                номиналов подряд на один кошелёк.
+              </p>
+            </>
+          )}
 
           <h2>Что нужно знать заранее</h2>
           <p>
@@ -158,7 +198,7 @@ export async function TopupView({ searchParams, landing }: { searchParams: Recor
         <div className="mt-16">
           <h2 className="text-2xl font-bold mb-6">Частые вопросы</h2>
           <div className="space-y-4">
-            {TOPUP_FAQ.map((item) => (
+            {faq.map((item) => (
               <details
                 key={item.q}
                 className="bg-bg-card border border-border rounded-xl px-5 py-4 group"
