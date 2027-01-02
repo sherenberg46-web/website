@@ -241,6 +241,9 @@ test('a top-up card names the country of its currency, not the catalogue region'
     ['Карта пополнения PSN на 50 злотых (Польша)', 'Польша (PL)', 'Польши'],
     ['Карта пополнения PSN на 1000 рупий (Индия)', 'Индия (IN)', 'Индии'],
     ['PSN Poland 50 PLN', 'Польша (PL)', 'Польши'],
+    ['PSN Turkey 250 TL', 'Турция (TR)', 'Турции'],
+    ['PSN Ukraine 400 UAH', 'Украина (UA)', 'Украины'],
+    ['PSN India 1000 INR', 'Индия (IN)', 'Индии'],
   ];
   for (const [title, label, genitive] of cases) {
     assert.deepEqual(topupCountry(title), { label, genitive });

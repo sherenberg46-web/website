@@ -28,7 +28,7 @@ export interface TopupCountry {
  */
 export function topupCountry(title: string): TopupCountry | null {
   if (isUkraineTopup(title)) return { label: 'Украина (UA)', genitive: 'Украины' };
-  if (/лир|store tl|\btry\b/i.test(title)) return { label: 'Турция (TR)', genitive: 'Турции' };
+  if (/лир|\btl\b|\btry\b/i.test(title)) return { label: 'Турция (TR)', genitive: 'Турции' };
   if (/злот|\bpln\b/i.test(title)) return { label: 'Польша (PL)', genitive: 'Польши' };
   if (/рупи|\binr\b/i.test(title)) return { label: 'Индия (IN)', genitive: 'Индии' };
   return null;
