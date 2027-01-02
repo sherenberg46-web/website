@@ -41,6 +41,8 @@ interface Options {
   productType?: string | null;
   /** Пополнение в гривнах: зачисляет менеджер, кода нет. */
   ukraineTopup?: boolean;
+  /** Страна карты пополнения («Турции»): важнее региона каталога. */
+  topupCountryName?: string;
 }
 
 export function productFaq({
@@ -50,12 +52,13 @@ export function productFaq({
   russian,
   productType,
   ukraineTopup = false,
+  topupCountryName,
 }: Options): FaqItem[] {
   // Пополнение кодом: Турция, Польша, Индия
   const isTopup = productType === 'topup' && !ukraineTopup;
   const isManagerTopup = productType === 'topup' && ukraineTopup;
   const country = region === 'TR' ? 'турецкий' : 'украинский';
-  const countryName = region === 'TR' ? 'Турции' : 'Украины';
+  const countryName = topupCountryName ?? (region === 'TR' ? 'Турции' : 'Украины');
 
   const items: FaqItem[] = [
     {

@@ -231,3 +231,27 @@ test('Ukrainian top-up pages never promise a code, other regions never ask for a
   assert.ok(!isUkraineTopup('Карта пополнения PSN на 50 злотых (Польша)'));
   assert.ok(!isUkraineTopup('Карта пополнения PSN на 1000 рупий (Индия)'));
 });
+
+test('a top-up card names the country of its currency, not the catalogue region', async () => {
+  const { topupCountry } = await import('../lib/topup-landing.ts');
+  const { productFaq } = await import('../lib/product-faq.ts');
+  const cases = [
+    ['Пополнение PlayStation Store UA на 400 гривен', 'Украина (UA)', 'Украины'],
+    ['Карта пополнения PlayStation Store TL на 250 лир', 'Турция (TR)', 'Турции'],
+    ['Карта пополнения PSN на 50 злотых (Польша)', 'Польша (PL)', 'Польши'],
+    ['Карта пополнения PSN на 1000 рупий (Индия)', 'Индия (IN)', 'Индии'],
+    ['PSN Poland 50 PLN', 'Польша (PL)', 'Польши'],
+  ];
+  for (const [title, label, genitive] of cases) {
+    assert.deepEqual(topupCountry(title), { label, genitive });
+    for (const region of ['UA', 'TR']) {
+      const [first] = productFaq({ region, isPreorder: false, hasEditions: false, productType: 'topup', topupCountryName: genitive });
+      assert.ok(first.a.includes(`аккаунт региона ${genitive}`));
+    }
+  }
+  for (const title of ['Пополнение Steam Украина на 300 ₴ (по логину)', 'Пополнение Steam Россия на 500 ₽ (по логину)']) {
+    assert.equal(topupCountry(title), null);
+  }
+  const [game] = productFaq({ region: 'TR', isPreorder: false, hasEditions: false, productType: 'game' });
+  assert.match(game.a, /аккаунт региона Турции/);
+});

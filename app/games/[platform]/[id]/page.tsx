@@ -28,7 +28,7 @@ import { languageInfo } from '@/lib/languages';
 import { ReviewForm } from '@/components/products/ReviewForm';
 import { TrackView } from '@/components/products/TrackView';
 import { ProductGrid } from '@/components/products/ProductGrid';
-import { isUkraineTopup } from '@/lib/topup-landing';
+import { isUkraineTopup, topupCountry } from '@/lib/topup-landing';
 import { TrTopupOffer } from '@/components/products/TrTopupOffer';
 import { Badge } from '@/components/ui/Badge';
 import { FitImage } from '@/components/ui/FitImage';
@@ -162,6 +162,8 @@ export default async function GamePage({ params }: Props) {
   // недоступна и по прямой ссылке (поисковик, пересланный URL), даже если у
   // посетителя выбран украинский регион.
   const trGameBlocked = isTopupOnlyGame(product, region);
+  // У карты пополнения своя страна — она в названии, а не в cookie посетителя.
+  const cardCountry = product.product_type === 'topup' ? topupCountry(product.title) : null;
 
   // Похожие: тот же жанр, регион обязателен (иначе дубли), сортировка по рейтингу
   const mainGenre = product.genre?.split(',')[0]?.trim();
@@ -337,7 +339,7 @@ export default async function GamePage({ params }: Props) {
             {trGameBlocked ? (
               <TrTopupOffer priceTry={product.price_try} />
             ) : (
-              <AddToCart product={product} editions={editions} region={region} />
+              <AddToCart product={product} editions={editions} region={region} countryLabel={cardCountry?.label} />
             )}
 
             {/* Ключевые характеристики — компактный accordion (на десктопе
@@ -348,6 +350,7 @@ export default async function GamePage({ params }: Props) {
               genre={product.genre}
               releaseDate={product.release_date}
               region={region}
+              countryLabel={cardCountry?.label}
               productType={product.product_type}
               langs={langs}
               hasEditions={editions.length > 1}
@@ -421,6 +424,7 @@ export default async function GamePage({ params }: Props) {
                 hasEditions: editions.length > 1,
                 productType: product.product_type,
                 ukraineTopup: product.product_type === 'topup' && isUkraineTopup(product.title),
+                topupCountryName: cardCountry?.genitive,
                 russian: !langs.known
                   ? null
                   : langs.hasRussianAudio

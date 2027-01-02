@@ -7,6 +7,8 @@ interface Props {
   genre?: string | null;
   releaseDate?: string | null;
   region: Region;
+  /** Страна карты пополнения («Турция (TR)»): важнее региона каталога. */
+  countryLabel?: string;
   productType: string | null;
   langs: LanguageInfo;
   hasEditions: boolean;
@@ -36,6 +38,7 @@ export function KeyFacts({
   genre,
   releaseDate,
   region,
+  countryLabel,
   productType,
   langs,
   hasEditions,
@@ -68,7 +71,7 @@ export function KeyFacts({
 
   rows.push({
     label: 'Регион каталога',
-    value: region === 'TR' ? 'Турция (TR)' : 'Украина (UA)',
+    value: countryLabel ?? (region === 'TR' ? 'Турция (TR)' : 'Украина (UA)'),
   });
 
   if (hasEditions) {

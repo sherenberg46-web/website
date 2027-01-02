@@ -23,9 +23,11 @@ interface Props {
   product: Product;
   editions: CatalogEdition[];
   region: Region;
+  /** Страна карты пополнения («Турция (TR)»): важнее региона каталога. На цену не влияет. */
+  countryLabel?: string;
 }
 
-export function AddToCart({ product, editions, region }: Props) {
+export function AddToCart({ product, editions, region, countryLabel }: Props) {
   // По умолчанию выбираем издание, которое и есть этот товар. Если такой связи
   // нет — не выбираем НИЧЕГО и показываем цену самого товара.
   //
@@ -336,7 +338,7 @@ export function AddToCart({ product, editions, region }: Props) {
           <span className="text-text-secondary">
             Аккаунт региона{' '}
             <span className="text-text-primary font-medium">
-              {region === 'TR' ? 'Турция (TR)' : 'Украина (UA)'}
+              {countryLabel ?? (region === 'TR' ? 'Турция (TR)' : 'Украина (UA)')}
             </span>
             . Основной аккаунт менять не нужно —{' '}
             <Link href="/how-to-buy" className="text-accent hover:underline">
